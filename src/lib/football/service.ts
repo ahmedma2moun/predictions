@@ -5,13 +5,11 @@
  * set FOOTBALL_PROVIDER env var. This file and every caller stay unchanged.
  */
 
-export type { APILeague, APIFixture, APITeam, APIStandingEntry, APIBroadcast, IFootballProvider } from './types';
-export { isBroadcastConfigured };
+export type { APILeague, APIFixture, APITeam, APIStandingEntry, IFootballProvider } from './types';
 export { mapFixtureStatus } from './types';
 
 import { getFootballProvider } from './factory';
-import type { APILeague, APIFixture, APITeam, APIStandingEntry, APIBroadcast } from './types';
-import { fetchTvListings, isBroadcastConfigured, type TvLookup } from './providers/thesportsdb-tv';
+import type { APILeague, APIFixture, APITeam, APIStandingEntry } from './types';
 import { logger } from '@/lib/logger';
 
 // ── Outage guard for user-facing reads ───────────────────────────────────────
@@ -86,11 +84,6 @@ export function fetchFixtureById(fixtureId: number): Promise<APIFixture | null> 
 
 export function fetchStandings(leagueId: number): Promise<{ season: number; standings: APIStandingEntry[] }> {
   return guarded('standings', () => getFootballProvider().fetchStandings(leagueId));
-}
-
-/** TV channels for a match. Broadcast data comes from TheSportsDB regardless of FOOTBALL_PROVIDER. */
-export function fetchBroadcasts(lookup: TvLookup): Promise<APIBroadcast[]> {
-  return guarded('broadcast', () => fetchTvListings(lookup));
 }
 
 export function fetchTeamForm(teamId: number, limit = 5): Promise<APIFixture[]> {

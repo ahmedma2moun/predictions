@@ -49,10 +49,6 @@ Set `FOOTBALL_PROVIDER` plus the matching key — see
 
 Only set the env vars for the provider you're actually running; the others are ignored.
 
-**Exception — TV broadcast listings:** the "Where to watch" card on the web match page reads TheSportsDB `eventstv.php`
-(`src/lib/football/providers/thesportsdb-tv.ts`) regardless of `FOOTBALL_PROVIDER`. Set `THESPORTSDB_API_KEY` to enable it;
-if unset the card is simply hidden. TV endpoints may require a paid key — check thesportsdb.com/pricing.
-
 ### 4. Gmail App Password (for notifications)
 
 1. Enable 2-Step Verification on your Google account

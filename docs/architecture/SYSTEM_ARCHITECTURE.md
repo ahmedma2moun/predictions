@@ -85,7 +85,6 @@ src/
 │   │       ├── football-data.ts  # football-data.org v4 implementation (default)
 │   │       ├── api-football.ts   # API-Football (RapidAPI) alternative — activate via FOOTBALL_PROVIDER=api-football
 │   │       ├── thesportsdb.ts     # TheSportsDB v2 alternative — activate via FOOTBALL_PROVIDER=thesportsdb (requires paid THESPORTSDB_API_KEY)
-│   │       ├── thesportsdb-tv.ts  # TheSportsDB TV listings (eventstv.php) — standalone, independent of FOOTBALL_PROVIDER; needs THESPORTSDB_API_KEY
 │   │       └── mock.ts           # In-memory provider for tests/local dev — FOOTBALL_PROVIDER=mock, setMockFixtures()/clearMock()
 │   ├── scoring-engine.ts   # calculateScore() — only place scoring logic lives
 │   ├── odds.ts             # calcMatchOdds(), calcFinalScore(), lockMatchOdds(), getLiveMatchOdds()
@@ -102,7 +101,6 @@ src/
 │   ├── email.ts            # Nodemailer (Gmail) — new-matches, results, reminders
 │   ├── services/           # Service layer — all DB query logic lives here
 │   │   ├── match-service.ts        # getMatches(), getMatchById(), getAdjacentMatches()
-│   │   ├── broadcast-service.ts    # getMatchBroadcasts() — TV channels per match (TheSportsDB eventstv, in-memory cache; web only)
 │   │   ├── prediction-service.ts   # getUserPredictions(), upsertPrediction(), getUserPredictionHistory()
 │   │   ├── leaderboard-service.ts  # getLeaderboard()
 │   │   ├── live-standing-service.ts # getLiveGroupStanding() — leaderboard + provisional in-play points + movement
@@ -175,7 +173,6 @@ All DB query logic lives in `src/lib/services/`. Route handlers (both `/api/*` a
 | `match-service.ts` | `getMatches()`, `getMatchById()` (pass `withAdjacent: true` for prev/next links; the live-poll routes don't), `getAdjacentMatches()`, `getAdminMatches()` (paginated list + computed odds/vote pool, no raw Prisma in the route) | `/api/matches`, `/api/mobile/matches`, `/api/admin/matches` |
 | `prediction-service.ts` | `getUserPredictions()`, `upsertPrediction()`, `getUserPredictionHistory()` (supports `seasonId` filter; returns `baseScore`, `outcomeOdds`, locked `matchOdds`) | `/api/predictions`, `/api/mobile/predictions`, leaderboard routes |
 | `leaderboard-service.ts` | `getLeaderboard()` | `/api/leaderboard`, `/api/mobile/leaderboard` |
-| `broadcast-service.ts` | `getMatchBroadcasts()` — TV channels for a match via `fetchBroadcasts()` (TheSportsDB `eventstv.php`, independent of `FOOTBALL_PROVIDER`); per-match in-memory cache; degrades to `[]` on any upstream problem | `/api/matches/[matchId]/broadcast` (web only) |
 | `live-standing-service.ts` | `getLiveGroupStanding()` — base leaderboard + provisional points from in-play matches (live scores via `fetchFixtureById` 30s cache), rank movement `up`/`down`/`same`; `getLivePredictionPoints()` — one user's provisional points for one match at the current score (shared `provisionalPoints()` helper, so both figures always agree) | `/api/leaderboard/live`, `/api/mobile/leaderboard/live`, `/api/matches/[matchId]/live`, `/api/mobile/matches/[matchId]/live` |
 | `group-service.ts` | `getUserGroups()` | `/api/groups`, `/api/mobile/groups` |
 | `league-service.ts` | `getActiveLeagues()` | `/api/leagues`, `/api/mobile/leagues` |

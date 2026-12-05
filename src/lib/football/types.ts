@@ -40,13 +40,6 @@ export interface APIMatchEvent {
   assistPlayer?: string | null;
 }
 
-/** One TV channel broadcasting a match in one country. Provider-agnostic. */
-export interface APIBroadcast {
-  channel: string;
-  country: string;
-  logo: string | null;
-}
-
 export interface APIStandingEntry {
   position: number;
   teamId: number;
