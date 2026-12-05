@@ -13,6 +13,8 @@ import { MatchStandings } from "./MatchStandings";
 import type { Standing } from "./MatchStandings";
 import { GroupPredictions } from "./GroupPredictions";
 import { MatchEvents } from "./MatchEvents";
+import { MatchBroadcast } from "./MatchBroadcast";
+import type { MatchChannel } from "./MatchBroadcast";
 import type { MatchEvent } from "./MatchEvents";
 import { AdminResultEditForm, CalculateScoresButton } from "./AdminResultEditor";
 import type { MatchResult } from "./AdminResultEditor";
@@ -98,6 +100,7 @@ function MatchDetail({ matchId }: { matchId: string }) {
   const [formLoading, setFormLoading] = useState(false);
   const [liveScore, setLiveScore] = useState<{ homeScore: number | null; awayScore: number | null } | null>(null);
   const [matchEvents, setMatchEvents] = useState<MatchEvent[] | null>(null);
+  const [channels, setChannels] = useState<MatchChannel[] | null>(null);
 
   const isCustom = match?.externalId === null || (match?.externalId === undefined && match?.externalLeagueId === 0);
 
@@ -119,6 +122,18 @@ function MatchDetail({ matchId }: { matchId: string }) {
       setFormLoading(false);
     });
   }, [matchId]);
+
+  // Where-to-watch is best-effort and fetched separately so it never delays the page.
+  const canShowBroadcast = !!match && !!match.externalId && match.status !== "finished" && !match.result;
+  useEffect(() => {
+    if (!canShowBroadcast) return;
+    let cancelled = false;
+    fetch(`/api/matches/${matchId}/broadcast`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => { if (!cancelled && d?.channels) setChannels(d.channels); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [canShowBroadcast, matchId]);
 
   useEffect(() => {
     if (!match || locked) return;
@@ -444,6 +459,8 @@ function MatchDetail({ matchId }: { matchId: string }) {
           )}
         </div>
       </div>
+
+      {canShowBroadcast && <MatchBroadcast channels={channels} live={match.status === "live"} />}
 
       <MatchEvents
         events={matchEvents}
