@@ -40,7 +40,7 @@ Returns matches with the user's prediction attached.
 ```
 
 ### GET /api/matches/[matchId]
-Single match with the user's prediction and all group members' predictions (when finished). Includes `odds` (`{ homeWin, draw, awayWin, locked, votes: { homeWin, draw, awayWin } }`) once the match is locked (always for admins); the UI shows the Prediction Odds card to all users from lock time onward. `odds` is `null` when the match's season has odds disabled. Also includes `prevMatch` / `nextMatch` (`{ _id, homeTeamName, awayTeamName } | null`) for stepping between matches on the detail screen without returning to the list: neighbours by `kickoffTime` (ties by `id`) among `predictionsEnabled` matches — scheduled/live matches page through scheduled/live matches (the same set as the matches list), finished matches through finished ones. `null` at either end.
+Single match with the user's prediction and all group members' predictions (when finished). Includes `odds` (`{ homeWin, draw, awayWin, locked, votes: { homeWin, draw, awayWin } }`) once the match is locked (always for admins); the UI shows the Prediction Odds card to all users from lock time onward. `odds` is `null` when the match's season has odds disabled. Also includes `prevMatch` / `nextMatch` (`{ _id, homeTeamName, awayTeamName } | null`) for stepping between matches on the detail screen without returning to the list: neighbours by `kickoffTime` (ties by `id`) among `predictionsEnabled` matches — scheduled/live matches page through scheduled/live matches (the same set as the matches list), finished matches through finished ones. `null` at either end. Also includes `channels` (`[{ countryCode, names[] }]`, ISO alpha-2 codes from `CHANNEL_COUNTRIES` in `src/lib/match-channel-countries.ts`, empty when none are known): TV channels and streaming services read from the `MatchChannel` table — never fetched on request. An empty list does not mean the match is not televised.
 
 ### GET /api/matches/[matchId]/group-predictions
 Other users' predictions for a specific match (used to show group picks before and after kickoff).
@@ -355,6 +355,32 @@ One-shot pre-kickoff reminder for a single match, delivered 60 minutes before `k
 
 **Response**: `{ ok: true, outcome: string }` where `outcome` is one of `sent`, `match_not_found`, `skipped_status_<status>` (match is no longer `scheduled`, e.g. postponed/cancelled). Returns `401` on an invalid signature, `500` on a processing failure (QStash retries automatically per its retry policy).
 
+### POST /api/webhooks/qstash/match-channels
+Refreshes the stored TV channels for one match by calling the external channels API (`services/channels-api`, see [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) → *Match TV Channels*). Scheduled by `matches-processor.ts` for each newly inserted fixture: 24 h and 3 h before kickoff (the first fetch happens inline when the matches are saved).
+
+**Body** (set by the publisher, not the caller): `{ externalId: number, kind: '24h' | '3h' }`
+
+**Response**: `{ ok: true, outcome: string }` where `outcome` is one of `replaced`, `no_channels`, `blocked`, `disabled` (env vars unset), `skipped_status` (finished/cancelled), `skipped_past` (kickoff already passed), `match_not_found`. Stored rows are only replaced on `replaced`; `blocked`, `no_channels` and failures leave them untouched. Returns `401` on an invalid signature, `500` when the channels API fails or times out (QStash retries, covering Render cold starts).
+
+### GET /api/cron/fetch-channels
+Daily catch-up (QStash schedule `predictions-fetch-channels`, 08:00 UTC; auth via `verifyCronRequest`). Selects `scheduled` matches with an `externalId` that kick off within the next 4 days and have no `MatchChannel` rows, then dispatches them to `POST /api/cron/match-channels` (fire-and-forget).
+
+**Response**: `{ dispatched: number, timestamp }`, or `{ skipped: 'channels API not configured' }`. `401` without valid cron auth.
+
+### POST /api/cron/match-channels
+Internal endpoint called (fire-and-forget) by `fetchAndInsertMatches()` — i.e. by the `fetch-matches` cron and the admin fetch actions — after newly inserted matches are saved, and by the daily `fetch-channels` cron. Auth: `Authorization: Bearer ${CRON_SECRET}` only (constant-time compare).
+
+**Body**: `{ externalIds: number[] }` (integers, max 500)
+
+**Response**: `202 { accepted: n }` immediately; the lookups then run sequentially in `after()` (`maxDuration` 300 s, 280 s budget, 90 s per channels-API call). Failures are logged, stored rows are never deleted on failure. `401` bad/missing secret, `400` invalid body.
+
+### Channels API (external, `services/channels-api`)
+Separate Node service (Render), not part of the Next.js app. Auth: `Authorization: Bearer ${CHANNELS_API_SECRET}`. No database access.
+
+- `POST /channels` — body `{ home, away, competition?, kickoffUtc, countries[] }` → `{ status: 'ok' | 'not_found' | 'blocked' | 'error', channels: [{ country, name, source, sourceUrl }] }`
+- `POST /probe` — reports what the source site returns to this server (status, title, size, challenge detected, robots.txt).
+- `GET /health` — unauthenticated liveness.
+
 ---
 
 ## Mobile API (/api/mobile/*)
@@ -378,7 +404,7 @@ Returns upcoming/live/finished matches with the user's prediction attached.
 **Query params**: `leagueId` (number), `status` (string), `week` (ISO date string)
 
 ### GET /api/mobile/matches/[matchId]
-Single match with prediction. Includes `odds` once the match is locked (always for admins), same shape as the web endpoint; the mobile match screen shows the Prediction Odds card to all users from lock time onward. Also includes `prevMatch` / `nextMatch` (`{ _id, homeTeamName, awayTeamName } | null`) for stepping between matches on the detail screen without returning to the list: neighbours by `kickoffTime` (ties by `id`) among `predictionsEnabled` matches — scheduled/live matches page through scheduled/live matches (the same set as the matches list), finished matches through finished ones. `null` at either end.
+Single match with prediction. Includes `odds` once the match is locked (always for admins), same shape as the web endpoint; the mobile match screen shows the Prediction Odds card to all users from lock time onward. Also includes `prevMatch` / `nextMatch` (`{ _id, homeTeamName, awayTeamName } | null`) for stepping between matches on the detail screen without returning to the list: neighbours by `kickoffTime` (ties by `id`) among `predictionsEnabled` matches — scheduled/live matches page through scheduled/live matches (the same set as the matches list), finished matches through finished ones. `null` at either end. Also includes `channels` — same shape as the web endpoint (fixture: `native/contract/fixtures/match-detail.json`).
 
 ### GET /api/mobile/matches/[matchId]/group-predictions
 Other users' predictions for a match.

@@ -113,6 +113,13 @@ data class OtherPrediction(
     val oddsBonus: OddsBonus? = null,
 )
 
+/** TV channels for one country on Match detail (`channels` in the detail response). */
+@Serializable
+data class ChannelGroup(
+    val countryCode: String,
+    val names: List<String>,
+)
+
 /** `MatchListItem` plus detail-only fields (flattened — no inheritance on the wire). */
 @Serializable
 data class MatchDetail(
@@ -140,6 +147,8 @@ data class MatchDetail(
     val resultPenaltyAwayScore: Int? = null,
     val odds: MatchOdds? = null,
     val allPredictions: List<OtherPrediction>? = null,
+    /** Absent from older servers; empty when no channels are known. */
+    val channels: List<ChannelGroup>? = null,
 ) {
     val kickoffDate: java.time.Instant get() = parseIsoInstant(kickoffTime) ?: java.time.Instant.MAX
 }

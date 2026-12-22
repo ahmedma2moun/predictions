@@ -80,6 +80,9 @@ HttpOnly cookie set (secure in production)
 | QSTASH_TOKEN | Publishes messages to QStash (live-goal chain scheduling) | .env.local / Vercel env |
 | QSTASH_CURRENT_SIGNING_KEY | Verifies `Upstash-Signature` on inbound `/api/webhooks/qstash/*` requests | .env.local / Vercel env |
 | QSTASH_NEXT_SIGNING_KEY | Same, for the rotated key during a signing-key rotation window | .env.local / Vercel env |
+| CRON_SECRET (also used by) | `fetchAndInsertMatches()` sends it as the bearer when dispatching to `/api/cron/match-channels` | .env.local / Vercel env |
+| CHANNELS_API_URL | Base URL of the external channels API (`services/channels-api`); unset disables the feature | .env.local / Vercel env |
+| CHANNELS_API_SECRET | Bearer secret the app sends to the channels API (compared in constant time there); same value set on the Render service | .env.local / Vercel env + Render env |
 | GMAIL_USER | Gmail sender address | .env.local / Vercel env |
 | GMAIL_APP_PASSWORD | Gmail App Password (not account password) | .env.local / Vercel env |
 

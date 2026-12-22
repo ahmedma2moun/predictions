@@ -56,5 +56,6 @@
   "odds": null,
   "allPredictions": null,
   "prevMatch": null,
-  "nextMatch": null
+  "nextMatch": null,
+  "channels": []
 }

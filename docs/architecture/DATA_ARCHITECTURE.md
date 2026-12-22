@@ -14,6 +14,7 @@ PostgreSQL database
 ├── TeamLeague      — many-to-many Team ↔ League with activation flag
 ├── Match           — fixtures (fetched from API, inserted by externalId)
 ├── MatchOdds       — per-match prediction vote counts + locked odds snapshot
+├── MatchChannel    — TV channels / streaming services per match and country
 ├── Prediction      — user predictions (unique: userId+matchId)
 ├── ScoringRule     — configurable scoring rules
 ├── Group           — user groups for sub-leaderboards
@@ -144,6 +145,20 @@ Teams are shared across leagues via the `TeamLeague` join table (a team can play
 | drawOdds | Decimal(4,2) | default 3.05 | |
 | awayWinOdds | Decimal(4,2) | default 5.00 | |
 | lockedAt | DateTime? | | set when odds are frozen at scoring time (idempotent) |
+
+### `MatchChannel`
+| Field | Type | Constraint | Notes |
+|---|---|---|---|
+| id | Int | PK autoincrement | |
+| matchId | Int | FK → Match (cascade) | |
+| countryCode | String | | ISO alpha-2, upper-case; only `CHANNEL_COUNTRIES` are stored |
+| name | String | | channel or streaming-service name |
+| source | String | | `wheretowatchsports` |
+| sourceUrl | String? | | page the row came from |
+| fetchedAt | DateTime | default now | |
+| | | **@@unique([matchId, countryCode, name])** | merges exact duplicates; the index also serves lookups by `matchId` |
+
+Rows for a match are replaced in one transaction, and only after a successful non-empty fetch.
 
 ### `ScoringRule`
 | Field | Type | Constraint | Notes |

@@ -111,10 +111,13 @@ class FixtureDecodingTest {
         assertEquals(5, d.odds?.votes?.homeWin)
         assertEquals(2, d.allPredictions?.size)
         assertEquals(5, d.allPredictions?.first()?.oddsBonus?.finalScore)
+        assertEquals(listOf("EG", "PL"), d.channels?.map { it.countryCode })
+        assertEquals("MBC 1", d.channels?.first()?.names?.first())
         val f = decode<MatchDetail>("match-detail-finished")
         assertEquals(4, f.result?.penaltyHomeScore)
         assertTrue(f.isKnockout)
         assertNull(f.allPredictions)
+        assertEquals(emptyList<ChannelGroup>(), f.channels)
     }
 
     @Test fun matchFormAndLive() {

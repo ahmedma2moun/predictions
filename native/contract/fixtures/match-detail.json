@@ -99,5 +99,22 @@
     "_id": "102",
     "homeTeamName": "Real Madrid",
     "awayTeamName": "Bayern München"
-  }
+  },
+  "channels": [
+    {
+      "countryCode": "EG",
+      "names": [
+        "MBC 1",
+        "MBC Action",
+        "MBC Shahid"
+      ]
+    },
+    {
+      "countryCode": "PL",
+      "names": [
+        "Polsat Box Go",
+        "Polsat Sport 1"
+      ]
+    }
+  ]
 }

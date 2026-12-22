@@ -33,6 +33,12 @@ async function main() {
       method:      'GET' as const,
     },
     {
+      scheduleId:  'predictions-fetch-channels',
+      destination: `${baseUrl.replace(/\/$/, '')}/api/cron/fetch-channels`,
+      cron:        '0 8 * * *', // daily, 08:00 UTC — channels for upcoming matches that have none yet
+      method:      'GET' as const,
+    },
+    {
       scheduleId:  'predictions-db-export',
       destination: `${baseUrl.replace(/\/$/, '')}/api/cron/db-export`,
       cron:        '0 9 * * *', // daily, 09:00 UTC

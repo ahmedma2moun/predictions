@@ -23,7 +23,7 @@ export const GET = withApiLogging('mobile.matches.[matchId].get', async function
   const data = await getMatchById(Number(matchId), { userId, isAdmin, withAdjacent: true });
   if (!data) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-  const { match, prevMatch, nextMatch, prediction, allPredictions, homeStanding, awayStanding, odds } = data;
+  const { match, prevMatch, nextMatch, prediction, allPredictions, homeStanding, awayStanding, odds, channels } = data;
 
   const formattedAllPredictions = allPredictions?.map(p => ({
     userId:    p.userId.toString(),
@@ -48,6 +48,7 @@ export const GET = withApiLogging('mobile.matches.[matchId].get', async function
     prediction,
     allPredictions: formattedAllPredictions,
     odds,
+    channels,
     prevMatch: serializeAdjacentMatch(prevMatch),
     nextMatch: serializeAdjacentMatch(nextMatch),
   });

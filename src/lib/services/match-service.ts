@@ -6,6 +6,8 @@ import { MatchRepository } from '@/lib/repositories/match-repository';
 import { PredictionRepository } from '@/lib/repositories/prediction-repository';
 import { getLiveMatchOdds, calcMatchOdds, deriveOutcome, ODDS_MIN_DEFAULT, ODDS_MAX_DEFAULT, type OddsConfig, type PredictionPool } from '@/lib/odds';
 import { ODDS_FEATURE_ENABLED } from '@/lib/feature-flags';
+import { getMatchChannels } from '@/lib/services/match-channel-service';
+import type { GroupedChannels } from '@/lib/match-channel-countries';
 
 export interface MatchFilters {
   leagueId?: number;
@@ -74,6 +76,8 @@ export interface MatchDetailData {
   homeStanding: StandingData | null;
   awayStanding: StandingData | null;
   odds: MatchOddsData | null;
+  /** TV channels grouped by country; empty when none are known. Read-only — never fetched on request. */
+  channels: GroupedChannels[];
 }
 
 export async function getMatches(
@@ -158,7 +162,7 @@ export async function getMatchById(
 
   const adminOddsConfig: OddsConfig = { ...oddsConfig, oddsEnabled: ODDS_FEATURE_ENABLED };
 
-  const [prediction, standingMap, odds, { prevMatch, nextMatch }] = await Promise.all([
+  const [prediction, standingMap, odds, { prevMatch, nextMatch }, channels] = await Promise.all([
     opts.isAdmin
       ? Promise.resolve(null)
       : PredictionRepository.findFirst({
@@ -174,6 +178,7 @@ export async function getMatchById(
     opts.withAdjacent
       ? getAdjacentMatches(match)
       : Promise.resolve({ prevMatch: null, nextMatch: null }),
+    getMatchChannels(match.id).catch(() => [] as GroupedChannels[]),
   ]);
 
   let allPredictions: MatchPredictionRow[] | null = null;
@@ -207,6 +212,7 @@ export async function getMatchById(
     homeStanding: homeStanding ? toStandingData(homeStanding) : null,
     awayStanding: awayStanding ? toStandingData(awayStanding) : null,
     odds,
+    channels,
   };
 }
 

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Standalone Render service with its own package.json and tests.
+    "services/**",
   ]),
   {
     files: ["src/lib/**/*.ts", "src/app/api/**/*.ts"],

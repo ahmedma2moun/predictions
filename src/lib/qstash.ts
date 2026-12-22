@@ -50,3 +50,8 @@ export function matchReminderWebhookUrl(): string {
 export function reminderFixtureRefreshWebhookUrl(): string {
   return absoluteWebhookUrl('/api/webhooks/qstash/reminder-fixtures');
 }
+
+/** Absolute URL QStash calls back into to refresh a match's TV channels. */
+export function matchChannelsWebhookUrl(): string {
+  return absoluteWebhookUrl('/api/webhooks/qstash/match-channels');
+}

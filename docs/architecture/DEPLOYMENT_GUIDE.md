@@ -93,7 +93,15 @@ QSTASH_URL=https://qstash.upstash.io
 QSTASH_TOKEN=<from Upstash console>
 QSTASH_CURRENT_SIGNING_KEY=<from Upstash console>
 QSTASH_NEXT_SIGNING_KEY=<from Upstash console>
+
+# TV channels (optional — unset disables the "Where to watch" feature).
+# URL of the services/channels-api deployment on Render, and the shared bearer secret
+# (set the same CHANNELS_API_SECRET on the Render service).
+CHANNELS_API_URL=https://<your-service>.onrender.com
+CHANNELS_API_SECRET=<random string>
 ```
+
+**Deploying `services/channels-api`**: create a Render Web Service from the `services/channels-api` directory (Dockerfile build), set `CHANNELS_API_SECRET`, then run `curl -X POST -H "Authorization: Bearer $CHANNELS_API_SECRET" https://<service>/probe` and confirm `status: 200`, `challenge: false` for `/` before setting `CHANNELS_API_URL` on Vercel. Optional `FETCH_MIN_GAP_MS` (default 3000) sets the gap between outbound requests.
 
 ### 7. Seed the Database
 
@@ -123,6 +131,7 @@ All recurring jobs run as **QStash Schedules** — `vercel.json` stays empty (`{
 |---|---|---|---|---|
 | `predictions-fetch-matches` | `/api/cron/fetch-matches` | `CRON_TZ=Africa/Cairo 0 20 * * 4` | Every Thursday, 8 PM Cairo local (DST-aware — QStash resolves the IANA offset itself) | Fetch fixtures for today + the next 7 days (Thursday → next Thursday) |
 | `predictions-daily-reminder` | `/api/cron/daily-reminder` | `0 9 * * *` | Daily, 09:00 UTC | Remind users who haven't predicted a match kicking off in the next 24h — no-ops on days with no matches |
+| `predictions-fetch-channels` | `/api/cron/fetch-channels` | `0 8 * * *` | Daily, 08:00 UTC | TV channels catch-up: dispatches upcoming matches (next 4 days) that have no stored channels to `/api/cron/match-channels`; no-ops when `CHANNELS_API_URL`/`CHANNELS_API_SECRET` are unset. Re-run `npm run setup-qstash-schedules` to create it |
 | `predictions-db-export` | `/api/cron/db-export` | `0 9 * * *` | Daily, 09:00 UTC | JSON backup of all DB tables → email |
 
 `fetch-results` has **no schedule at all** — see "Live Goal Notifications" below, it's driven by the per-match QStash chain instead. `prediction-reminder` (weekly "you still have matches to predict this week" digest) is intentionally **not scheduled**; the route still exists but nothing calls it.

@@ -31,6 +31,11 @@ verified on a physical device or against the real API yet — that is the remain
 The odds UI (`OddsExplainerModal`, `OddsFactors`) is **deferred**: `ODDS_FEATURE_ENABLED = false`. The per-match
 "Prediction Odds" card on Match detail *is* ported (it renders only when the API returns odds).
 
+Match detail also has a **"Where to watch"** card (`WhereToWatchCard` on both platforms, `WhereToWatch.tsx` on web): TV
+channels grouped by country from the `channels` field of the detail response (`[{ countryCode, names[] }]`). It sits
+between the odds card and Match Events, is hidden when the list is empty, and shows a flag emoji plus the English country
+name from the same table on all three platforms. 🟡 needs device QA.
+
 ## Cross-cutting behaviour
 
 | Behaviour | iOS | Android |

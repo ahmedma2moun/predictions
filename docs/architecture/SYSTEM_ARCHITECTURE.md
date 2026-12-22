@@ -366,6 +366,33 @@ Admin test hook: `POST /api/admin/live-goals/test` (Admin → Notifications page
 
 Key files: `src/lib/live-goal-config.ts` (tunable constants), `src/lib/qstash.ts` (Client/Receiver singletons), `src/lib/live-goal-service.ts` (tick logic + chain registration), `src/app/api/webhooks/qstash/live-goals/route.ts`.
 
+## Match TV Channels
+
+Match detail (web, iOS, Android) shows a "Where to watch" card: TV channels and streaming services grouped by country. Countries are the single constant `CHANNEL_COUNTRIES` in `src/lib/match-channel-countries.ts`.
+
+```
+fetchAndInsertMatches (cron fetch-matches + admin fetch) saves matches
+   ├─▶ dispatchMatchChannelFetch ──(fire-and-forget POST, waits ≤3 s)──▶ POST /api/cron/match-channels
+   │                                   202 at once; after(): sequential lookups, own 300 s function limit ─┐
+   └─▶ registerMatchChannelJobs ──▶ QStash (kickoff-24h, kickoff-3h)                                        │
+                         POST /api/webhooks/qstash/match-channels                                           │
+                                       │ refreshMatchChannelsByExternalId ◀─────────────────────────────────┘
+                                       ▼
+                      services/channels-api (Render)  ──▶ wheretowatchsports.tv (robots.txt honoured, 1 request / 3 s, cached)
+                                       │ { status, channels[] }
+                                       ▼
+                MatchChannelRepository.replaceForMatch  (only on ok + non-empty)
+```
+
+- **First fetch**: once all leagues are saved, `fetchAndInsertMatches()` — used by both the `fetch-matches` cron and the admin fetch actions — calls `dispatchMatchChannelFetch()` (`src/lib/match-channel-dispatch.ts`), a fire-and-forget POST to `/api/cron/match-channels` that waits at most 3 s. That endpoint (`maxDuration = 300`) answers `202` immediately and does the channels-API lookups one at a time in `after()`, within its own invocation, so a slow channels API cannot time out the fetch run. Dispatch failures are logged and never fail the run; matches the endpoint does not reach are covered by the QStash refreshes.
+- **Read path**: `getMatchById()` → `getMatchChannels()` reads the table only; user-facing routes never call the channels API.
+- **Safety**: `blocked`, `not_found`, empty or failed fetches delete nothing. A scheduling failure never fails a match insert. A challenge page, 403/429/503 or robots.txt disallow is reported as `blocked` — the service never works around it.
+- **Off switch**: unset `CHANNELS_API_URL` / `CHANNELS_API_SECRET` and nothing is scheduled or fetched.
+- **Matching** (`services/channels-api/src/match.ts`): both team names must match after normalisation + alias table (e.g. the source's "Inter Milan" / "Sporting Lisbon" vs football-data.org's names), and kick-off must be within 15 minutes in UTC (the source's `<time datetime>` is UTC).
+- **Parsing** (`services/channels-api/src/parse.ts`): the source (wheretowatchsports.tv) has no per-match fetch to make — each fixture card (`a.fixture-card`) on `/football/` and its day tabs (`/football/tomorrow/`, …, taken from `nav.date-nav`) already lists its channels as `span.channel-tag[data-ch-country]`. The service fetches those few pages (cached 10 min, so a batch shares them) and picks the card. Radio and highlights entries, status notes (e.g. "POSTPONED") and programme cards (one team badge) are dropped. The source only lists the next ~4 days, so later matches return `not_found` until they come into range. Note: the source files Egyptian-audience channels (e.g. MBC) under `SA`, so `EG` is often absent.
+- **Daily catch-up**: `GET /api/cron/fetch-channels` (QStash schedule `predictions-fetch-channels`, 08:00 UTC) finds scheduled matches kicking off in the next `CHANNEL_LOOKAHEAD_DAYS` (4) days that have no `MatchChannel` rows and dispatches them through the same fire-and-forget path as `fetch-matches`.
+- Key files: `src/lib/services/match-channel-service.ts`, `src/lib/match-channel-scheduler.ts`, `src/lib/repositories/match-channel-repository.ts`, `src/app/api/webhooks/qstash/match-channels/route.ts`, `services/channels-api/`. `services/` is excluded from the root `tsconfig.json` and ESLint so the Vercel build ignores it.
+
 ## Match Kickoff Reminders
 
 Saving reminder selections (web or mobile) commits the preferences, then publishes

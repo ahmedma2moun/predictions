@@ -59,6 +59,7 @@ struct MatchDetailScreen: View {
             VStack(spacing: Tokens.Spacing.md) {
                 heroCard(match)
                 oddsCard(match)
+                WhereToWatchCard(channels: match.channels ?? [])
                 eventsCard
                 formCard(match)
                 standingsCard(match)

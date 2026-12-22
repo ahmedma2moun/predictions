@@ -124,6 +124,12 @@ struct OtherPrediction: Codable, Equatable, Sendable {
     let oddsBonus: OddsBonus?
 }
 
+/// TV channels for one country on Match detail (`channels` in the detail response).
+struct ChannelGroup: Codable, Equatable, Sendable {
+    let countryCode: String
+    let names: [String]
+}
+
 /// `MatchListItem` plus detail-only fields (flattened — no inheritance on the wire).
 struct MatchDetail: Codable, Equatable, Identifiable, Sendable {
     let id: String
@@ -150,13 +156,15 @@ struct MatchDetail: Codable, Equatable, Identifiable, Sendable {
     let resultPenaltyAwayScore: Int?
     let odds: MatchOdds?
     let allPredictions: [OtherPrediction]?
+    /// Absent from older servers; empty when no channels are known.
+    let channels: [ChannelGroup]?
 
     enum CodingKeys: String, CodingKey {
         case id = "_id"
         case externalId, kickoffTime, status, leagueId, leagueName, matchday, stage, leg, venue
         case homeTeam, awayTeam, result, prediction, homeStanding, awayStanding
         case isAdmin, prevMatch, nextMatch, isKnockout, resultPenaltyHomeScore, resultPenaltyAwayScore
-        case odds, allPredictions
+        case odds, allPredictions, channels
     }
 
     var kickoffDate: Date { parseISODate(kickoffTime) ?? .distantFuture }

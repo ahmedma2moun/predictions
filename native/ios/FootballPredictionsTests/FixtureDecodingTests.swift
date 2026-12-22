@@ -103,11 +103,14 @@ final class FixtureDecodingTests: XCTestCase {
         XCTAssertEqual(d.prevMatch?.id, "100")
         XCTAssertEqual(d.odds?.votes?.homeWin, 5)
         XCTAssertEqual(d.allPredictions?.count, 2)
+        XCTAssertEqual(d.channels?.map(\.countryCode), ["EG", "PL"])
+        XCTAssertEqual(d.channels?.first?.names.first, "MBC 1")
         XCTAssertEqual(d.allPredictions?.first?.oddsBonus?.finalScore, 5)
         let f = try decode(MatchDetail.self, "match-detail-finished")
         XCTAssertEqual(f.result?.penaltyHomeScore, 4)
         XCTAssertTrue(f.isKnockout)
         XCTAssertNil(f.allPredictions)
+        XCTAssertEqual(f.channels, [])
     }
 
     func testMatchFormAndLive() throws {

@@ -150,6 +150,7 @@ private fun Content(app: AppContainer, nav: AppNav, vm: MatchDetailViewModel, ma
         ) {
             HeroCard(vm, match)
             OddsCard(vm, match)
+            WhereToWatchCard(match.channels ?: emptyList())
             vm.matchEvents?.takeIf { it.isNotEmpty() }?.let { events ->
                 Card(spacing = Tokens.Spacing.xs) {
                     SectionTitle("Match Events")

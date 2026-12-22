@@ -13,11 +13,13 @@ import { MatchStandings } from "./MatchStandings";
 import type { Standing } from "./MatchStandings";
 import { GroupPredictions } from "./GroupPredictions";
 import { MatchEvents } from "./MatchEvents";
+import { WhereToWatch } from "./WhereToWatch";
 import type { MatchEvent } from "./MatchEvents";
 import { AdminResultEditForm, CalculateScoresButton } from "./AdminResultEditor";
 import type { MatchResult } from "./AdminResultEditor";
 import type { SerializedMatch } from "@/models/Match";
 import type { MatchOddsData, PredictionData } from "@/lib/services/match-service";
+import type { GroupedChannels } from "@/lib/match-channel-countries";
 
 type AdjacentMatch = { _id: string; homeTeamName: string; awayTeamName: string };
 
@@ -29,6 +31,7 @@ type MatchDetailData = SerializedMatch & {
   standings: { home: Standing | null; away: Standing | null };
   prediction: PredictionData | null;
   odds: MatchOddsData | null;
+  channels?: GroupedChannels[];
 };
 
 function ScoreInput({ value, onChange, disabled }: { value: number; onChange: (v: number) => void; disabled: boolean }) {
@@ -444,6 +447,8 @@ function MatchDetail({ matchId }: { matchId: string }) {
           )}
         </div>
       </div>
+
+      <WhereToWatch channels={match.channels} />
 
       <MatchEvents
         events={matchEvents}

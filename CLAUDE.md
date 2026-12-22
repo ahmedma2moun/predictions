@@ -31,14 +31,14 @@ A full-stack football match predictions app where friends predict scores and com
 - **Auth**: NextAuth JWT — `role` stored in token, propagated to session via `jwt` + `session` callbacks in `src/lib/auth.ts`
 - **Admin check**: `(session.user as any).role === 'admin'` must appear in EVERY admin API handler — layout-level checks alone are not sufficient
 - **Cron auth**: All cron handlers verify `Authorization: Bearer ${CRON_SECRET}` before any work
-- **Secrets**: `DATABASE_URL`, `DIRECT_URL`, `NEXTAUTH_SECRET`, `MOBILE_JWT_SECRET`, `NEXTAUTH_URL`, `FOOTBALL_API_KEY`, `CRON_SECRET`, `TRIGGER_SECRET`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `AXIOM_TOKEN` — all via `.env.local`; never hard-coded
+- **Secrets**: `DATABASE_URL`, `DIRECT_URL`, `NEXTAUTH_SECRET`, `MOBILE_JWT_SECRET`, `NEXTAUTH_URL`, `FOOTBALL_API_KEY`, `CRON_SECRET`, `TRIGGER_SECRET`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `AXIOM_TOKEN`, `CHANNELS_API_URL`, `CHANNELS_API_SECRET` — all via `.env.local`; never hard-coded
 
 ## Architecture Quick Map
 | Path | Purpose |
 |---|---|
 | `src/app/(app)/` | All authenticated pages: dashboard, matches, predictions, leaderboard, admin/* |
 | `src/app/api/` | REST endpoints — matches, predictions, leaderboard, groups, admin/* |
-| `src/app/api/cron/` | Vercel cron: `fetch-matches` (Thu 18:00 UTC), `fetch-results` (daily 23:00 UTC), `prediction-reminder` (Fri 16:00 UTC), `daily-reminder` (daily 09:00 UTC), `db-export` (daily 09:00 UTC) |
+| `src/app/api/cron/` | Vercel cron: `fetch-matches` (Thu 18:00 UTC), `fetch-results` (daily 23:00 UTC), `prediction-reminder` (Fri 16:00 UTC), `daily-reminder` (daily 09:00 UTC), `db-export` (daily 09:00 UTC), `fetch-channels` (daily 08:00 UTC) |
 | `src/lib/prisma.ts` | Prisma singleton — the single source of DB access |
 | `src/lib/auth.ts` | NextAuth config — providers, JWT/session callbacks |
 | `src/lib/football/service.ts` | Football external service layer — all callers import from here; delegates to provider via factory |
