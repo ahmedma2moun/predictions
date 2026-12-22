@@ -100,3 +100,12 @@ it('fetch-channels cron dispatches upcoming matches without channels', async () 
   expect(lte.getTime() - gt.getTime()).toBe(4 * 24 * 60 * 60 * 1000);
   expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ externalIds: [11, 12] });
 });
+
+it('fetch-channels cron also accepts POST (QStash console default)', async () => {
+  const { POST: postHandler } = await import('@/app/api/cron/fetch-channels/route');
+  mocks.findMany.mockResolvedValue([]);
+  const res = await postHandler(new NextRequest('https://app.example.invalid/api/cron/fetch-channels', {
+    method: 'POST', headers: { authorization: 'Bearer cron-secret' },
+  }));
+  expect(res.status).toBe(200);
+});

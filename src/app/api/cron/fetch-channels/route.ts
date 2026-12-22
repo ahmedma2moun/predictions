@@ -24,3 +24,6 @@ export const GET = withApiLogging('cron.fetch-channels.get', async function GET(
 
   return NextResponse.json({ dispatched: externalIds.length, timestamp: new Date().toISOString() });
 });
+
+// The QStash console creates schedules as POST by default; accept it too (same auth, no body needed).
+export const POST = GET;

@@ -33,3 +33,6 @@ export const GET = withApiLogging('cron.fetch-matches.get', async function GET(r
 
   return NextResponse.json(summary);
 });
+
+// The QStash console creates schedules as POST by default; accept it too (same auth, no body needed).
+export const POST = GET;
