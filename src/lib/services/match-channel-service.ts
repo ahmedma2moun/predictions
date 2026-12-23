@@ -1,6 +1,6 @@
 import { MatchRepository } from '@/lib/repositories/match-repository';
 import { MatchChannelRepository } from '@/lib/repositories/match-channel-repository';
-import { CHANNEL_COUNTRIES, isChannelCountry, type GroupedChannels } from '@/lib/match-channel-countries';
+import { countryName, isWantedChannel, type GroupedChannels } from '@/lib/match-channel-countries';
 import { logger } from '@/lib/logger';
 
 const REQUEST_TIMEOUT_MS = 90_000; // Render free-tier cold starts can take a minute.
@@ -16,11 +16,11 @@ export function isChannelsFeatureEnabled(): boolean {
   return !!process.env.CHANNELS_API_URL && !!process.env.CHANNELS_API_SECRET;
 }
 
-/** Groups stored rows by country, in CHANNEL_COUNTRIES order, names sorted. */
+/** Groups stored rows by country, ordered by country name, names sorted. */
 export function groupChannels(rows: { countryCode: string; name: string }[]): GroupedChannels[] {
   const byCountry = new Map<string, string[]>();
   for (const r of rows) byCountry.set(r.countryCode, [...(byCountry.get(r.countryCode) ?? []), r.name]);
-  return CHANNEL_COUNTRIES.filter(c => byCountry.has(c)).map(c => ({
+  return [...byCountry.keys()].sort((a, b) => countryName(a).localeCompare(countryName(b))).map(c => ({
     countryCode: c,
     names: [...new Set(byCountry.get(c)!)].sort((a, b) => a.localeCompare(b)),
   }));
@@ -64,7 +64,6 @@ export async function refreshMatchChannels(
         away: match.awayTeamName,
         competition: null,
         kickoffUtc: match.kickoffTime.toISOString(),
-        countries: CHANNEL_COUNTRIES,
       }),
       signal: AbortSignal.timeout(opts.timeoutMs ?? REQUEST_TIMEOUT_MS),
     });
@@ -82,7 +81,7 @@ export async function refreshMatchChannels(
 
   const rows = (body.channels ?? [])
     .map(c => ({ ...c, country: c.country.toUpperCase(), name: c.name.trim() }))
-    .filter(c => c.name && isChannelCountry(c.country))
+    .filter(c => isWantedChannel(c.name))
     .map(c => ({
       matchId,
       countryCode: c.country,

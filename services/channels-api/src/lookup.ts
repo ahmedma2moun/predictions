@@ -33,13 +33,9 @@ export async function lookupChannels(req: ChannelsRequest): Promise<ChannelsResp
       const hit = findEvent(page.events, req);
       if (!hit) continue;
 
-      const wanted = new Set(req.countries.map(c => c.toUpperCase()));
       const sourceUrl = pageUrl(hit.path);
-      const channels = hit.channels
-        .filter(c => wanted.has(c.country))
-        .map(c => ({ ...c, source: 'wheretowatchsports' as const, sourceUrl }));
-      const listed = [...new Set(hit.channels.map(c => c.country))].join(',') || 'none';
-      console.log(`${label}: matched ${hit.path}, ${channels.length} channels wanted, countries listed: ${listed}`);
+      const channels = hit.channels.map(c => ({ ...c, source: 'wheretowatchsports' as const, sourceUrl }));
+      console.log(`${label}: matched ${hit.path}, ${channels.length} channels on the listing card`);
       return { status: channels.length > 0 ? 'ok' : 'not_found', channels };
     }
     const near = nearMisses(seen, req).map(e => `"${e.home}" v "${e.away}" ${e.kickoffUtc}`);

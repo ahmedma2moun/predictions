@@ -21,12 +21,11 @@ import com.maamoun.footballpredictions.core.designsystem.W
 import com.maamoun.footballpredictions.core.designsystem.appFont
 import com.maamoun.footballpredictions.core.designsystem.palette
 import com.maamoun.footballpredictions.core.networking.dto.ChannelGroup
+import java.util.Locale
 
-/** English display names for the countries the server returns channels for (same table as web and iOS). */
-val channelCountryNames: Map<String, String> = mapOf(
-    "AL" to "Albania", "PL" to "Poland", "EG" to "Egypt", "SA" to "Saudi Arabia", "HR" to "Croatia",
-    "IL" to "Israel", "RS" to "Serbia", "BA" to "Bosnia and Herzegovina",
-)
+/** English display name for an ISO alpha-2 code (same names as web and iOS). */
+fun channelCountryName(code: String): String =
+    Locale("", code).getDisplayCountry(Locale.ENGLISH).ifEmpty { code }
 
 /** Regional-indicator flag emoji for an ISO alpha-2 code. */
 fun countryFlag(code: String): String =
@@ -40,7 +39,7 @@ fun WhereToWatchCard(channels: List<ChannelGroup>) {
     Card(spacing = Tokens.Spacing.sm) {
         SectionTitle("Where to watch")
         channels.forEach { group ->
-            val country = channelCountryNames[group.countryCode] ?: group.countryCode
+            val country = channelCountryName(group.countryCode)
             Row(
                 Modifier.fillMaxWidth().padding(vertical = Tokens.Spacing.xs)
                     .semantics(mergeDescendants = true) { contentDescription = "$country: ${group.names.joinToString(", ")}" },

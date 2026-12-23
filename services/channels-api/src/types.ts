@@ -12,7 +12,6 @@ export interface ChannelsRequest {
   away: string;
   competition?: string | null;
   kickoffUtc: string;
-  countries: string[];
 }
 
 export interface ChannelsResponse {

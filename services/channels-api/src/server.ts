@@ -33,7 +33,7 @@ function send(res: ServerResponse, status: number, body: unknown) {
 function isChannelsRequest(b: unknown): b is ChannelsRequest {
   const r = b as ChannelsRequest;
   return !!r && typeof r.home === 'string' && typeof r.away === 'string' &&
-    typeof r.kickoffUtc === 'string' && Array.isArray(r.countries);
+    typeof r.kickoffUtc === 'string';
 }
 
 createServer(async (req, res) => {

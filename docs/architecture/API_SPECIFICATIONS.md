@@ -40,7 +40,7 @@ Returns matches with the user's prediction attached.
 ```
 
 ### GET /api/matches/[matchId]
-Single match with the user's prediction and all group members' predictions (when finished). Includes `odds` (`{ homeWin, draw, awayWin, locked, votes: { homeWin, draw, awayWin } }`) once the match is locked (always for admins); the UI shows the Prediction Odds card to all users from lock time onward. `odds` is `null` when the match's season has odds disabled. Also includes `prevMatch` / `nextMatch` (`{ _id, homeTeamName, awayTeamName } | null`) for stepping between matches on the detail screen without returning to the list: neighbours by `kickoffTime` (ties by `id`) among `predictionsEnabled` matches — scheduled/live matches page through scheduled/live matches (the same set as the matches list), finished matches through finished ones. `null` at either end. Also includes `channels` (`[{ countryCode, names[] }]`, ISO alpha-2 codes from `CHANNEL_COUNTRIES` in `src/lib/match-channel-countries.ts`, empty when none are known): TV channels and streaming services read from the `MatchChannel` table — never fetched on request. An empty list does not mean the match is not televised.
+Single match with the user's prediction and all group members' predictions (when finished). Includes `odds` (`{ homeWin, draw, awayWin, locked, votes: { homeWin, draw, awayWin } }`) once the match is locked (always for admins); the UI shows the Prediction Odds card to all users from lock time onward. `odds` is `null` when the match's season has odds disabled. Also includes `prevMatch` / `nextMatch` (`{ _id, homeTeamName, awayTeamName } | null`) for stepping between matches on the detail screen without returning to the list: neighbours by `kickoffTime` (ties by `id`) among `predictionsEnabled` matches — scheduled/live matches page through scheduled/live matches (the same set as the matches list), finished matches through finished ones. `null` at either end. Also includes `channels` (`[{ countryCode, names[] }]`, ISO alpha-2 codes, ordered by country name; only channels passing `isWantedChannel()` are stored; empty when none are known): TV channels and streaming services read from the `MatchChannel` table — never fetched on request. An empty list does not mean the match is not televised.
 
 ### GET /api/matches/[matchId]/group-predictions
 Other users' predictions for a specific match (used to show group picks before and after kickoff).
@@ -380,7 +380,7 @@ Internal endpoint called (fire-and-forget) by `fetchAndInsertMatches()` — i.e.
 ### Channels API (external, `services/channels-api`)
 Separate Node service (Render), not part of the Next.js app. Auth: `Authorization: Bearer ${CHANNELS_API_SECRET}`. No database access.
 
-- `POST /channels` — body `{ home, away, competition?, kickoffUtc, countries[] }` → `{ status: 'ok' | 'not_found' | 'blocked' | 'error', channels: [{ country, name, source, sourceUrl }] }`
+- `POST /channels` — body `{ home, away, competition?, kickoffUtc }` → `{ status: 'ok' | 'not_found' | 'blocked' | 'error', channels: [{ country, name, source, sourceUrl }] }`
 - `POST /probe` — reports what the source site returns to this server (status, title, size, challenge detected, robots.txt).
 - `GET /health` — unauthenticated liveness.
 

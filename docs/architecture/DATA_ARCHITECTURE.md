@@ -151,7 +151,7 @@ Teams are shared across leagues via the `TeamLeague` join table (a team can play
 |---|---|---|---|
 | id | Int | PK autoincrement | |
 | matchId | Int | FK → Match (cascade) | |
-| countryCode | String | | ISO alpha-2, upper-case; only `CHANNEL_COUNTRIES` are stored |
+| countryCode | String | | ISO alpha-2, upper-case |
 | name | String | | channel or streaming-service name |
 | source | String | | `wheretowatchsports` |
 | sourceUrl | String? | | page the row came from |

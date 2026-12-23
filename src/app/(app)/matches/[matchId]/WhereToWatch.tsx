@@ -1,6 +1,6 @@
 "use client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CHANNEL_COUNTRY_NAMES, countryFlag, isChannelCountry, type GroupedChannels } from "@/lib/match-channel-countries";
+import { countryFlag, countryName, type GroupedChannels } from "@/lib/match-channel-countries";
 
 /** "Where to watch" card. Renders nothing when no channels are known — that is not the same as "not televised". */
 export function WhereToWatch({ channels }: { channels: GroupedChannels[] | null | undefined }) {
@@ -17,7 +17,7 @@ export function WhereToWatch({ channels }: { channels: GroupedChannels[] | null 
             <span className="shrink-0 w-32 flex items-center gap-1.5 font-medium">
               <span aria-hidden="true">{countryFlag(group.countryCode)}</span>
               <span className="truncate">
-                {isChannelCountry(group.countryCode) ? CHANNEL_COUNTRY_NAMES[group.countryCode] : group.countryCode}
+                {countryName(group.countryCode)}
               </span>
             </span>
             <span className="flex-1 min-w-0 text-muted-foreground">{group.names.join(" · ")}</span>

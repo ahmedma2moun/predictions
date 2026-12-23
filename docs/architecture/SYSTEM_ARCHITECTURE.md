@@ -368,7 +368,7 @@ Key files: `src/lib/live-goal-config.ts` (tunable constants), `src/lib/qstash.ts
 
 ## Match TV Channels
 
-Match detail (web, iOS, Android) shows a "Where to watch" card: TV channels and streaming services grouped by country. Countries are the single constant `CHANNEL_COUNTRIES` in `src/lib/match-channel-countries.ts`.
+Match detail (web, iOS, Android) shows a "Where to watch" card: TV channels and streaming services grouped by country. All countries are accepted; channels are filtered by name with `isWantedChannel()` in `src/lib/match-channel-countries.ts` (Arena, Tring, beIN, Canal, Polsat, and SuperSport only when the name says Albania).
 
 ```
 fetchAndInsertMatches (cron fetch-matches + admin fetch) saves matches

@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// English display names for the countries the server returns channels for (same table as web and Android).
-let channelCountryNames: [String: String] = [
-    "AL": "Albania", "PL": "Poland", "EG": "Egypt", "SA": "Saudi Arabia", "HR": "Croatia",
-    "IL": "Israel", "RS": "Serbia", "BA": "Bosnia and Herzegovina",
-]
+/// English display name for an ISO alpha-2 code (same names as web and Android).
+func channelCountryName(_ code: String) -> String {
+    Locale(identifier: "en_US").localizedString(forRegionCode: code) ?? code
+}
 
 /// Regional-indicator flag emoji for an ISO alpha-2 code.
 func countryFlag(_ code: String) -> String {
@@ -27,7 +26,7 @@ struct WhereToWatchCard: View {
                     HStack(alignment: .top, spacing: Tokens.Spacing.md) {
                         HStack(spacing: 6) {
                             Text(countryFlag(group.countryCode)).accessibilityHidden(true)
-                            Text(channelCountryNames[group.countryCode] ?? group.countryCode)
+                            Text(channelCountryName(group.countryCode))
                                 .appFont(Tokens.FontSize.sm, .semibold).foregroundStyle(c.foreground).lineLimit(1)
                         }
                         .frame(width: 128, alignment: .leading)

@@ -1,31 +1,27 @@
 /**
- * Countries whose TV channels are fetched and shown for each match (ISO 3166-1 alpha-2).
- * One constant, sent to the channels API and used to filter what is stored.
+ * Only channels from these broadcasters are stored, whatever their country.
+ * Matched at the start of a word, so "Canal+" counts but "Canale 5" does not.
  */
-export const CHANNEL_COUNTRIES = ['AL', 'PL', 'EG', 'SA', 'HR', 'IL', 'RS', 'BA'] as const;
+const WANTED_CHANNELS = [/\barena/i, /\btring/i, /\bbein/i, /\bcanal(?![a-z])/i, /\bpolsat/i];
+const SUPERSPORT = /\bsuper ?sport/i;
 
-export type ChannelCountry = (typeof CHANNEL_COUNTRIES)[number];
+/** SuperSport counts only for its Albanian channels (the name says "Albania"). */
+export function isWantedChannel(name: string): boolean {
+  if (SUPERSPORT.test(name)) return /albania/i.test(name);
+  return WANTED_CHANNELS.some(pattern => pattern.test(name));
+}
 
 export interface GroupedChannels {
   countryCode: string;
   names: string[];
 }
 
-export function isChannelCountry(code: string): code is ChannelCountry {
-  return (CHANNEL_COUNTRIES as readonly string[]).includes(code);
-}
+const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
 
-/** English display names. Native apps carry the same table so all three render identically. */
-export const CHANNEL_COUNTRY_NAMES: Record<ChannelCountry, string> = {
-  AL: 'Albania',
-  PL: 'Poland',
-  EG: 'Egypt',
-  SA: 'Saudi Arabia',
-  HR: 'Croatia',
-  IL: 'Israel',
-  RS: 'Serbia',
-  BA: 'Bosnia and Herzegovina',
-};
+/** English display name for an ISO alpha-2 code. */
+export function countryName(code: string): string {
+  return /^[A-Z]{2}$/.test(code) ? regionNames.of(code) ?? code : code;
+}
 
 /** Regional-indicator flag emoji for an ISO alpha-2 code. */
 export function countryFlag(code: string): string {

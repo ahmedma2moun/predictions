@@ -7,6 +7,7 @@ vi.mock('@/lib/repositories/match-channel-repository', () => ({
 }));
 vi.mock('@/lib/logger', () => ({ logger: { info: vi.fn(), error: vi.fn() } }));
 
+import { isWantedChannel } from '@/lib/match-channel-countries';
 import { getMatchChannels, groupChannels, refreshMatchChannels } from '@/lib/services/match-channel-service';
 
 const match = {
@@ -34,14 +35,14 @@ it('is off when the env vars are unset', async () => {
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
-it('replaces stored rows on ok, keeping only allowed countries', async () => {
+it('replaces stored rows on ok, keeping only wanted channels', async () => {
   reply({ status: 'ok', channels: [
-    { country: 'EG', name: ' MBC 1 ', source: 'whichchannel', sourceUrl: 'https://x/y' },
+    { country: 'EG', name: ' beIN Sports 1 ', source: 'whichchannel', sourceUrl: 'https://x/y' },
     { country: 'FR', name: 'DAZN', source: 'whichchannel' },
   ] });
   expect(await refreshMatchChannels(5)).toEqual({ outcome: 'replaced' });
   expect(mocks.replace).toHaveBeenCalledWith(5, [
-    { matchId: 5, countryCode: 'EG', name: 'MBC 1', source: 'whichchannel', sourceUrl: 'https://x/y' },
+    { matchId: 5, countryCode: 'EG', name: 'beIN Sports 1', source: 'whichchannel', sourceUrl: 'https://x/y' },
   ]);
   const [url, init] = fetchMock.mock.calls[0];
   expect(url).toBe('https://channels.example.invalid/channels');
@@ -52,7 +53,7 @@ it.each([
   ['blocked', { status: 'blocked', channels: [] }, 'blocked'],
   ['not_found', { status: 'not_found', channels: [] }, 'no_channels'],
   ['ok but empty', { status: 'ok', channels: [] }, 'no_channels'],
-  ['ok but only disallowed countries', { status: 'ok', channels: [{ country: 'FR', name: 'DAZN', source: 's' }] }, 'no_channels'],
+  ['ok but only unwanted channels', { status: 'ok', channels: [{ country: 'FR', name: 'DAZN', source: 's' }] }, 'no_channels'],
 ])('keeps stored rows when the API says %s', async (_n, body, outcome) => {
   reply(body);
   expect(await refreshMatchChannels(5)).toEqual({ outcome });
@@ -76,8 +77,8 @@ it('skips matches that already kicked off, even if still marked scheduled', asyn
 
 it('keeps Saudi Arabia and Egypt channels', async () => {
   reply({ status: 'ok', channels: [
-    { country: 'SA', name: 'MBC Action', source: 'wheretowatchsports' },
-    { country: 'EG', name: 'MBC 1', source: 'wheretowatchsports' },
+    { country: 'SA', name: 'beIN Sports 2', source: 'wheretowatchsports' },
+    { country: 'EG', name: 'Canal+ Sport', source: 'wheretowatchsports' },
   ] });
   expect(await refreshMatchChannels(5)).toEqual({ outcome: 'replaced' });
   expect(mocks.replace.mock.calls[0][1].map((r: { countryCode: string }) => r.countryCode)).toEqual(['SA', 'EG']);
@@ -91,7 +92,7 @@ it('skips finished matches and unknown matches', async () => {
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
-it('groups by country in configured order with sorted, unique names', async () => {
+it('groups by country name order with sorted, unique names', async () => {
   expect(groupChannels([
     { countryCode: 'PL', name: 'Polsat' }, { countryCode: 'AL', name: 'Tring' },
     { countryCode: 'AL', name: 'Arena' }, { countryCode: 'AL', name: 'Arena' },
@@ -107,4 +108,12 @@ it('passes a custom timeout to the channels API request', async () => {
   reply({ status: 'not_found', channels: [] });
   await refreshMatchChannels(5, { timeoutMs: 1234 });
   expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+});
+
+it.each([
+  ['Arena Premium 1 BiH', true], ['Arenasport 2', true], ['Tring Sport 1', true], ['beIN Connect MENA', true],
+  ['Canal+ Extra 1 Polska', true], ['Polsat Sport 1', true], ['SuperSport 2 Albania', true], ['Super Sport 1 Albania', true],
+  ['SuperSport Premier League', false], ['Canale 5', false], ['MBC 1', false], ['DAZN', false],
+])('wanted channel %s: %s', (name, wanted) => {
+  expect(isWantedChannel(name)).toBe(wanted);
 });
