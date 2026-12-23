@@ -161,6 +161,10 @@ After confirming the schedules are live, **delete the corresponding jobs in cron
 
 ## Live Goal Notifications (Upstash QStash)
 
+Per-match jobs more than 6 days ahead go through `/api/webhooks/qstash/deferred` (QStash's delay limit is 7 days). After first deploying this, run `npx tsx scripts/backfill-match-jobs.ts --created-before=<deploy time>` (lists only), then once with `--apply`.
+
+The channels API (Render) logs every page it fetches (status and size) and, for each lookup, either the matched fixture or the closest listed ones.
+
 `/api/webhooks/qstash/live-goals` is called dynamically by QStash's own delayed-message scheduling, registered per-match at insert time — not a fixed schedule. This chain is also what fetches results in near-real-time (via `processFinishedMatchRealtime` when a match reaches a terminal status), which is why `fetch-results` doesn't need its own schedule. See "Live Goal Notifications" in `SYSTEM_ARCHITECTURE.md` for the full design.
 
 ### Setup

@@ -53,12 +53,16 @@ async function loadRobots(): Promise<string[]> {
 /** GET a page, honouring robots.txt, rate limit and cache. Throws BlockedError on a block or challenge. */
 export async function getPage(path: string): Promise<string> {
   const hit = cache.get(path);
-  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.html;
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) {
+    console.log(`fetch ${path}: cached`);
+    return hit.html;
+  }
 
   const html = await serialize(async () => {
     const rules = await loadRobots();
     if (rules.some(r => path.startsWith(r))) throw new BlockedError(`robots.txt disallows ${path}`);
     const { status, html } = await rawGet(path);
+    console.log(`fetch ${path}: HTTP ${status}, ${html.length} chars`);
     if (status === 403 || status === 429 || status === 503 || looksLikeChallenge(html)) {
       throw new BlockedError(`blocked (HTTP ${status})`);
     }

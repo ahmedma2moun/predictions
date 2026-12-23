@@ -53,3 +53,16 @@ export function findEvent<T extends Pick<ListingEvent, 'home' | 'away' | 'kickof
     Math.abs(new Date(e.kickoffUtc).getTime() - kickoff) <= KICKOFF_TOLERANCE_MS,
   ) ?? null;
 }
+
+/** For logs when nothing matched: fixtures sharing a team name, or kicking off at the same time. */
+export function nearMisses<T extends Pick<ListingEvent, 'home' | 'away' | 'kickoffUtc'>>(
+  events: T[],
+  req: { home: string; away: string; kickoffUtc: string },
+  limit = 5,
+): T[] {
+  const teams = [normalizeTeam(req.home), normalizeTeam(req.away)];
+  const kickoff = new Date(req.kickoffUtc).getTime();
+  const sharesTeam = (e: T) => [e.home, e.away].some(n => teams.includes(normalizeTeam(n)));
+  const sameTime = (e: T) => Math.abs(new Date(e.kickoffUtc).getTime() - kickoff) <= KICKOFF_TOLERANCE_MS;
+  return [...events.filter(sharesTeam), ...events.filter(e => !sharesTeam(e) && sameTime(e))].slice(0, limit);
+}

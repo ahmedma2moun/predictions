@@ -418,6 +418,8 @@ Whether the user has already submitted a prediction is ignored. Older queued mes
 
 No re-arming — each of the two messages fires exactly once per match. A `flowControl` key (`match-reminders`, parallelism 3) keeps several fixtures sharing the same kickoff slot from all firing their full email/push broadcast in the same instant.
 
+**Delay limit**: QStash rejects delays over 7 days. Live-goal, reminder and channel jobs are all published through `publishAt()` (`src/lib/qstash-defer.ts`): a job more than 6 days ahead becomes a relay to `/api/webhooks/qstash/deferred`, which schedules it later. `scripts/backfill-match-jobs.ts` is a one-off for jobs rejected before this existed.
+
 Key files: `src/lib/match-reminder-service.ts` (scheduling + reminder logic), `src/app/api/webhooks/qstash/match-reminder/route.ts`, `sendKickoffReminderEmail()` in `src/lib/email.ts`. Mobile push type `match_reminder` (like `goal`) routes straight to that match's detail screen via `data.matchId`, falling back to the Matches tab if `matchId` is missing (`NotificationRouter` in `native/ios/…/Core/Push/` and `native/android/…/core/push/`).
 
 **Admin overview**: `GET /api/admin/reminders` (`ReminderService.getAllUserReminderSelections()`) lists every user and the teams they've selected for reminders. Surfaced as a "Reminders" tab/page on both the web admin (`src/app/(app)/admin/reminders/page.tsx`) and the native `ios-admin` app (`RemindersView` in `ios-admin/Sources/PeopleViews.swift`) — read-only; users manage their own selections at `/reminders`, admins toggle which teams are reminder-eligible at all via the existing `PATCH /api/admin/reminders` (`TeamLeague.reminderEnabled`, exposed on the admin Teams page).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findEvent, normalizeTeam } from '../src/match.js';
+import { findEvent, nearMisses, normalizeTeam } from '../src/match.js';
 
 const events = [
   { home: 'Inter Milan', away: 'Lazio', kickoffUtc: '2026-12-22T20:00:00.000Z', path: '/a/' },
@@ -35,5 +35,12 @@ describe('findEvent', () => {
   });
   it('returns null for an invalid kickoff', () => {
     expect(findEvent(events, { home: 'Inter', away: 'Lazio', kickoffUtc: 'nope' })).toBeNull();
+  });
+});
+
+describe('nearMisses', () => {
+  it('lists fixtures sharing a team first, then same kick-off', () => {
+    const req = { home: 'Estoril', away: 'Nobody', kickoffUtc: '2026-12-22T20:00:00Z' };
+    expect(nearMisses(events, req).map(e => e.path)).toEqual(['/b/', '/a/']);
   });
 });

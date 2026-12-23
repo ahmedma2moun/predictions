@@ -55,3 +55,8 @@ export function reminderFixtureRefreshWebhookUrl(): string {
 export function matchChannelsWebhookUrl(): string {
   return absoluteWebhookUrl('/api/webhooks/qstash/match-channels');
 }
+
+/** Absolute URL QStash calls back into to schedule a job that was too far ahead to publish directly. */
+export function deferredJobWebhookUrl(): string {
+  return absoluteWebhookUrl('/api/webhooks/qstash/deferred');
+}

@@ -4,7 +4,7 @@ import { MatchRepository } from '@/lib/repositories/match-repository';
 import { PredictionRepository } from '@/lib/repositories/prediction-repository';
 import { fetchFixtureById, mapFixtureStatus, type APIFixture } from '@/lib/football/service';
 import { sendPushToUsers } from '@/lib/fcm';
-import { getQStashClient, liveGoalsWebhookUrl } from '@/lib/qstash';
+import { publishAt } from '@/lib/qstash-defer';
 import { logger } from '@/lib/logger';
 import { applyMatchResult, sendResultNotifications } from '@/lib/results-processor';
 import { type ResultMatchForEmail } from '@/lib/email';
@@ -30,8 +30,12 @@ const FLOW_CONTROL_PARALLELISM = 8; // headroom under QStash free tier's account
  * Called from matches-processor.ts right after a fixture with a real
  * externalId is inserted.
  */
-export async function registerLiveGoalChain(match: { externalId: number; kickoffTime: Date }): Promise<void> {
+export async function registerLiveGoalChain(
+  match: { externalId: number; kickoffTime: Date },
+  opts: { onlyAfter?: number } = {},
+): Promise<void> {
   const tick = Math.floor(match.kickoffTime.getTime() / 1000) + KICKOFF_GRACE_SECONDS;
+  if (tick <= (opts.onlyAfter ?? 0)) return;
   await publishTick(match.externalId, tick);
 }
 
@@ -274,10 +278,10 @@ async function publishTick(externalId: number, tick: number): Promise<void> {
   // compounds across a chain's lifetime.
   const jitter = externalId % 30;
   const notBefore = tick + jitter;
-  await getQStashClient().publishJSON({
-    url: liveGoalsWebhookUrl(),
+  await publishAt({
+    target: 'live-goals',
     body: { matchId: externalId, tick },
-    notBefore,
+    at: notBefore,
     deduplicationId: `live-goal-${externalId}-${tick}`,
     flowControl: { key: FLOW_CONTROL_KEY, parallelism: FLOW_CONTROL_PARALLELISM },
   });

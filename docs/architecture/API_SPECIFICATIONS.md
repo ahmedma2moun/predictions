@@ -355,6 +355,9 @@ One-shot pre-kickoff reminder for a single match, delivered 60 minutes before `k
 
 **Response**: `{ ok: true, outcome: string }` where `outcome` is one of `sent`, `match_not_found`, `skipped_status_<status>` (match is no longer `scheduled`, e.g. postponed/cancelled). Returns `401` on an invalid signature, `500` on a processing failure (QStash retries automatically per its retry policy).
 
+### POST /api/webhooks/qstash/deferred
+Relay for jobs too far ahead for QStash (its delay limit is 7 days). Auth: `Upstash-Signature`. Body: `{ target: 'live-goals'|'match-reminder'|'match-channels', body, at, deduplicationId, retries?, flowControl }`, where `at` is Unix seconds. Calls `publishAt()` again, which publishes the job or another relay. `400` for an unknown target; `500` on publish failure, so QStash retries.
+
 ### POST /api/webhooks/qstash/match-channels
 Refreshes the stored TV channels for one match by calling the external channels API (`services/channels-api`, see [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) → *Match TV Channels*). Scheduled by `matches-processor.ts` for each newly inserted fixture: 24 h and 3 h before kickoff (the first fetch happens inline when the matches are saved).
 

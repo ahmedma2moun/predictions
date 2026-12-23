@@ -3,7 +3,7 @@ import { UserRepository } from '@/lib/repositories/user-repository';
 import { DeviceTokenRepository } from '@/lib/repositories/device-repository';
 import { sendKickoffReminderEmail, type MatchForEmail } from '@/lib/email';
 import { sendPushToUsers } from '@/lib/fcm';
-import { getQStashClient, matchReminderWebhookUrl } from '@/lib/qstash';
+import { publishAt } from '@/lib/qstash-defer';
 import { logger } from '@/lib/logger';
 import { getReminderRecipientIds } from '@/lib/services/reminder-service';
 
@@ -18,19 +18,21 @@ const FLOW_CONTROL_PARALLELISM = 3; // several fixtures can share a kickoff slot
  * Called from matches-processor.ts right after a fixture
  * with a real externalId is inserted, alongside registerLiveGoalChain.
  */
-export async function registerMatchReminderChain(match: { externalId: number; kickoffTime: Date }): Promise<void> {
+export async function registerMatchReminderChain(
+  match: { externalId: number; kickoffTime: Date },
+  opts: { onlyAfter?: number } = {},
+): Promise<void> {
   const kickoffAt = Math.floor(match.kickoffTime.getTime() / 1000);
   const fireAt = kickoffAt - REMINDER_LEAD_SECONDS;
   const now = Math.floor(Date.now() / 1000);
-  const client = getQStashClient();
   const jobs = [
     { kind: 'before', at: fireAt },
     { kind: 'kickoff', at: kickoffAt },
-  ].filter(job => job.at > now);
-  await Promise.all(jobs.map(job => client.publishJSON({
-    url: matchReminderWebhookUrl(),
+  ].filter(job => job.at > Math.max(now, opts.onlyAfter ?? 0));
+  await Promise.all(jobs.map(job => publishAt({
+    target: 'match-reminder',
     body: { externalId: match.externalId, kind: job.kind },
-    notBefore: job.at,
+    at: job.at,
     // Keep the original id for the 60-minute job so deployments do not
     // duplicate reminders that were already queued under the old schedule.
     deduplicationId: job.kind === 'before' ? `match-reminder-${match.externalId}` : `match-reminder-kickoff-${match.externalId}`,
