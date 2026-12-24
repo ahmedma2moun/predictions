@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ findUnique: vi.fn(), findMany: vi.fn(), replace: vi.fn() }));
-vi.mock('@/lib/repositories/match-repository', () => ({ MatchRepository: { findUnique: mocks.findUnique } }));
+const mocks = vi.hoisted(() => ({ findUnique: vi.fn(), findMany: vi.fn(), replace: vi.fn(), matches: vi.fn() }));
+vi.mock('@/lib/repositories/match-repository', () => ({ MatchRepository: { findUnique: mocks.findUnique, findMany: mocks.matches } }));
 vi.mock('@/lib/repositories/match-channel-repository', () => ({
   MatchChannelRepository: { findMany: mocks.findMany, replaceForMatch: mocks.replace },
 }));
 vi.mock('@/lib/logger', () => ({ logger: { info: vi.fn(), error: vi.fn() } }));
 
 import { isWantedChannel } from '@/lib/match-channel-countries';
-import { getMatchChannels, groupChannels, refreshMatchChannels } from '@/lib/services/match-channel-service';
+import { getMatchChannels, getTodaysExternalIds, groupChannels, refreshMatchChannels } from '@/lib/services/match-channel-service';
 
 const match = {
   id: 5, status: 'scheduled', homeTeamName: 'Inter', awayTeamName: 'Lazio',
@@ -111,9 +111,18 @@ it('passes a custom timeout to the channels API request', async () => {
 });
 
 it.each([
-  ['Arena Premium 1 BiH', true], ['Arenasport 2', true], ['Tring Sport 1', true], ['beIN Connect MENA', true],
+  ['Arena Premium 1 BiH', true], ['Arenasport 2', true], ['Tring Sport 1', true], ['beIN Connect MENA', true], ['beIN MENA 4K UHD', true],
+  ['beIN Sports MENA 1', true], ['beIN Sports MENA English 1', true],
   ['Canal+ Extra 1 Polska', true], ['Polsat Sport 1', true], ['SuperSport 2 Albania', true], ['Super Sport 1 Albania', true],
   ['SuperSport Premier League', false], ['Canale 5', false], ['MBC 1', false], ['DAZN', false],
 ])('wanted channel %s: %s', (name, wanted) => {
   expect(isWantedChannel(name)).toBe(wanted);
+});
+
+it("returns only the matches on today's Cairo date", async () => {
+  mocks.matches.mockResolvedValue([
+    { externalId: 1, kickoffTime: new Date('2026-12-26T17:30:00Z') },
+    { externalId: 2, kickoffTime: new Date('2026-12-26T22:30:00Z') }, // 00:30 on the 27th in Cairo
+  ]);
+  expect(await getTodaysExternalIds(new Date('2026-12-26T06:00:00Z'))).toEqual([1]);
 });

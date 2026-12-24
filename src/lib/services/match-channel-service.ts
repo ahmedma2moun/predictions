@@ -136,21 +136,26 @@ export async function refreshChannelsForExternalIds(
   return { attempted, counts };
 }
 
-/** The source lists only the next few days, so only matches kicking off inside this window can be found. */
-export const CHANNEL_LOOKAHEAD_DAYS = 4;
+const cairoDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' });
 
-/** externalIds of upcoming scheduled matches that have no stored channels yet. */
-export async function getUpcomingExternalIdsWithoutChannels(now = new Date()): Promise<number[]> {
-  const until = new Date(now.getTime() + CHANNEL_LOOKAHEAD_DAYS * 24 * 60 * 60 * 1000);
+/**
+ * externalIds of today's (Cairo date) matches that have not kicked off, including those that
+ * already have channels, so that a refresh adds any that are missing.
+ */
+export async function getTodaysExternalIds(now = new Date()): Promise<number[]> {
   const rows = await MatchRepository.findMany({
     where: {
       status: 'scheduled',
       externalId: { not: null },
-      kickoffTime: { gt: now, lte: until },
-      channels: { none: {} },
+      // Wider than a day; the Cairo date check below narrows it.
+      kickoffTime: { gt: now, lte: new Date(now.getTime() + 36 * 60 * 60 * 1000) },
     },
-    select: { externalId: true },
+    select: { externalId: true, kickoffTime: true },
     orderBy: { kickoffTime: 'asc' },
   });
-  return rows.map(r => r.externalId).filter((id): id is number => id !== null);
+  const today = cairoDay.format(now);
+  return rows
+    .filter(r => cairoDay.format(r.kickoffTime) === today)
+    .map(r => r.externalId)
+    .filter((id): id is number => id !== null);
 }

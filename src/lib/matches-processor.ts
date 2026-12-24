@@ -10,7 +10,7 @@ import { sendPushToUsers } from './fcm';
 import { registerLiveGoalChain } from '@/lib/live-goal-service';
 import { registerMatchReminderChain } from '@/lib/match-reminder-service';
 import { registerMatchChannelJobs } from '@/lib/match-channel-scheduler';
-import { dispatchMatchChannelFetch } from '@/lib/match-channel-dispatch';
+import { dispatchTodaysMatchChannelFetch } from '@/lib/match-channel-dispatch';
 import { MatchRepository } from '@/lib/repositories/match-repository';
 import { SeasonService } from '@/lib/services/season-service';
 import { requireString, requireDate } from '@/lib/validation';
@@ -106,7 +106,6 @@ export async function fetchAndInsertMatches(params: {
   const debug: Record<string, unknown>[] = [];
   const insertedMatches: MatchSummaryItem[] = [];
   const skippedMatches: MatchSummaryItem[] = [];
-  const newExternalIds: number[] = [];
 
   logger.info(`[${logPrefix}] Starting — ${leagues.length} league(s), window: ${from} → ${to}`);
 
@@ -211,7 +210,6 @@ export async function fetchAndInsertMatches(params: {
       await registerMatchReminderChains(toCreate, logPrefix, params.strictReminderScheduling);
       // Best-effort: a channel-scheduling failure must never fail the match insert.
       await registerMatchChannelJobsSafe(toCreate, logPrefix);
-      newExternalIds.push(...toCreate.filter(f => new Date(f.fixture.date) > new Date()).map(f => f.fixture.id));
     } catch (e: unknown) {
       logger.error(`[${logPrefix}] ERROR league ${league.name} (${league.externalId}):`, { error: e instanceof Error ? e.message : String(e) });
       debug.push({ league: league.name, externalId: league.externalId, error: e instanceof Error ? e.message : String(e) });
@@ -219,8 +217,8 @@ export async function fetchAndInsertMatches(params: {
     }
   }
 
-  // Matches are saved; hand them to /api/cron/match-channels (fire-and-forget) to fetch their TV channels.
-  await dispatchMatchChannelFetch(newExternalIds, logPrefix);
+  // Matches are saved; fetch TV channels for today's matches (fire-and-forget).
+  await dispatchTodaysMatchChannelFetch(logPrefix);
 
   if (sendNotifications) {
     await sendNewMatchNotifications(fromDate, inserted, logPrefix);

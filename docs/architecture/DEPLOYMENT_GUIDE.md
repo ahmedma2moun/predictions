@@ -131,7 +131,7 @@ All recurring jobs run as **QStash Schedules** — `vercel.json` stays empty (`{
 |---|---|---|---|---|
 | `predictions-fetch-matches` | `/api/cron/fetch-matches` | `CRON_TZ=Africa/Cairo 0 20 * * 4` | Every Thursday, 8 PM Cairo local (DST-aware — QStash resolves the IANA offset itself) | Fetch fixtures for today + the next 7 days (Thursday → next Thursday) |
 | `predictions-daily-reminder` | `/api/cron/daily-reminder` | `0 9 * * *` | Daily, 09:00 UTC | Remind users who haven't predicted a match kicking off in the next 24h — no-ops on days with no matches |
-| `predictions-fetch-channels` | `/api/cron/fetch-channels` | `0 8 * * *` | Daily, 08:00 UTC | TV channels catch-up: dispatches upcoming matches (next 4 days) that have no stored channels to `/api/cron/match-channels`; no-ops when `CHANNELS_API_URL`/`CHANNELS_API_SECRET` are unset. Re-run `npm run setup-qstash-schedules` to create it |
+| `predictions-fetch-channels` | `/api/cron/fetch-channels` | `0 8 * * *` | Daily, 08:00 UTC | TV channels: dispatches all of today's matches (Cairo date) not yet kicked off to `/api/cron/match-channels`; no-ops when `CHANNELS_API_URL`/`CHANNELS_API_SECRET` are unset. Re-run `npm run setup-qstash-schedules` to create it |
 | `predictions-db-export` | `/api/cron/db-export` | `0 9 * * *` | Daily, 09:00 UTC | JSON backup of all DB tables → email |
 
 `fetch-results` has **no schedule at all** — see "Live Goal Notifications" below, it's driven by the per-match QStash chain instead. `prediction-reminder` (weekly "you still have matches to predict this week" digest) is intentionally **not scheduled**; the route still exists but nothing calls it.

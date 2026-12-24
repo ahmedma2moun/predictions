@@ -1,4 +1,4 @@
-import { isChannelsFeatureEnabled } from '@/lib/services/match-channel-service';
+import { getTodaysExternalIds, isChannelsFeatureEnabled } from '@/lib/services/match-channel-service';
 import { logger } from '@/lib/logger';
 
 const DISPATCH_TIMEOUT_MS = 3_000;
@@ -29,5 +29,18 @@ export async function dispatchMatchChannelFetch(externalIds: number[], logPrefix
   } catch (e) {
     // A timeout here is expected and fine: the request was sent and the endpoint keeps working after the caller stops waiting.
     logger.info(`[${logPrefix}] Channel fetch dispatched (no confirmation: ${e instanceof Error ? e.message : String(e)})`);
+  }
+}
+
+/** Dispatches a channel fetch for all of today's matches and returns how many. Never throws. */
+export async function dispatchTodaysMatchChannelFetch(logPrefix: string): Promise<number> {
+  if (!isChannelsFeatureEnabled()) return 0;
+  try {
+    const externalIds = await getTodaysExternalIds();
+    await dispatchMatchChannelFetch(externalIds, logPrefix);
+    return externalIds.length;
+  } catch (e) {
+    logger.error(`[${logPrefix}] Could not load today's matches for the channel fetch:`, { error: e instanceof Error ? e.message : String(e) });
+    return 0;
   }
 }
