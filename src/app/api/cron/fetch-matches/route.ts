@@ -1,9 +1,27 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { fetchAndInsertMatches, buildReminderOnlyNotices, getWeeklyFetchWindow } from '@/lib/matches-processor';
 import { logger } from '@/lib/logger';
 import { sendFetchMatchesCronEmail } from '@/lib/email';
+import { getTodaysExternalIds, isChannelsFeatureEnabled, refreshChannelsForExternalIds, type MatchChannelReport } from '@/lib/services/match-channel-service';
 import { verifyCronRequest } from '@/lib/cron-auth';
 import { withApiLogging } from '@/lib/logging/with-api-logging';
+
+// The channel lookups and the email run after the response, inside this time limit.
+export const maxDuration = 300;
+const CHANNELS_BUDGET_MS = 200_000;
+
+/** Looks up today's channels so the email can list them. Never throws. */
+async function fetchTodaysChannels(): Promise<MatchChannelReport[]> {
+  if (!isChannelsFeatureEnabled()) return [];
+  try {
+    const ids = await getTodaysExternalIds();
+    const { matches } = await refreshChannelsForExternalIds(ids, { budgetMs: CHANNELS_BUDGET_MS, callTimeoutMs: 90_000 });
+    return matches;
+  } catch (e) {
+    logger.error('[cron/fetch-matches] Channel fetch failed:', { error: e instanceof Error ? e.message : String(e) });
+    return [];
+  }
+}
 
 export const GET = withApiLogging('cron.fetch-matches.get', async function GET(req: NextRequest) {
   if (!(await verifyCronRequest(req))) {
@@ -19,17 +37,21 @@ export const GET = withApiLogging('cron.fetch-matches.get', async function GET(r
     fromDate,
     filterByTeams: true,
     logPrefix: 'cron/fetch-matches',
+    dispatchChannels: false,
   });
 
   const summary = { inserted, skipped, errors, timestamp: new Date().toISOString() };
   logger.info('[cron/fetch-matches] Done —', JSON.parse(JSON.stringify(summary)));
 
-  try {
-    const reminderOnlyMatches = await buildReminderOnlyNotices([...insertedMatches, ...skippedMatches]);
-    await sendFetchMatchesCronEmail({ inserted, skipped, errors, insertedMatches, skippedMatches, reminderOnlyMatches, from, to });
-  } catch (e) {
-    logger.error('[cron/fetch-matches] Failed to send cron notification email:', { error: e instanceof Error ? e.message : String(e) });
-  }
+  after(async () => {
+    const channelMatches = await fetchTodaysChannels();
+    try {
+      const reminderOnlyMatches = await buildReminderOnlyNotices([...insertedMatches, ...skippedMatches]);
+      await sendFetchMatchesCronEmail({ inserted, skipped, errors, insertedMatches, skippedMatches, reminderOnlyMatches, channelMatches, from, to });
+    } catch (e) {
+      logger.error('[cron/fetch-matches] Failed to send cron notification email:', { error: e instanceof Error ? e.message : String(e) });
+    }
+  });
 
   return NextResponse.json(summary);
 });

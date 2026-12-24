@@ -583,6 +583,63 @@ export async function sendChampionBonusCancelledEmail(to: string | null | undefi
   });
 }
 
+// ─── Match Channels ──────────────────────────────────────────────────────────
+
+/** Channel and team names come from outside sources, so escape them. */
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+export interface ChannelMatchItem {
+  homeTeamName: string;
+  awayTeamName: string;
+  kickoffTime: Date;
+  outcome: string;
+  added: string[];
+}
+
+function channelsSection(matches: ChannelMatchItem[]): string {
+  if (!matches.length) return '';
+  const rows = [...matches]
+    .sort((a, b) => a.kickoffTime.getTime() - b.kickoffTime.getTime())
+    .map(m => {
+      const added = m.added.length
+        ? m.added.map(escapeHtml).join(', ')
+        : `<em style="color:#aaa;">${m.outcome === 'replaced' ? 'no new channels' : `none (${escapeHtml(m.outcome)})`}</em>`;
+      return `
+        <tr>
+          <td style="padding:7px 12px;border-bottom:1px solid #f0f0f0;font-size:13px;font-weight:500;">${escapeHtml(m.homeTeamName)} <span style="color:#aaa;font-weight:400;">vs</span> ${escapeHtml(m.awayTeamName)}<br><span style="font-size:11px;color:#888;font-weight:400;">${formatShortDate(m.kickoffTime)}</span></td>
+          <td style="padding:7px 12px;border-bottom:1px solid #f0f0f0;font-size:12px;">${added}</td>
+        </tr>`;
+    })
+    .join('');
+
+  return `
+    <div style="margin-top:20px;">
+      <div style="font-size:13px;font-weight:600;color:#333;margin-bottom:8px;">Added TV channels</div>
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <thead>
+          <tr style="background:#f8f8f8;">
+            <th style="padding:6px 12px;text-align:left;font-size:11px;color:#888;font-weight:500;">Match (CLT)</th>
+            <th style="padding:6px 12px;text-align:left;font-size:11px;color:#888;font-weight:500;">Added channels</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+export async function sendMatchChannelsCronEmail(matches: ChannelMatchItem[]): Promise<void> {
+  if (!matches.length) return;
+  const total = matches.reduce((n, m) => n + m.added.length, 0);
+  await transporter.sendMail({
+    from: `Football Predictions <${process.env.GMAIL_USER}>`,
+    to: 'ahmed.m.maamoun94@gmail.com',
+    subject: `[Cron] match-channels — ${total} added for ${matches.length} match${matches.length !== 1 ? 'es' : ''}`,
+    html: `<div style="font-family:sans-serif;max-width:560px;margin:0 auto;color:#1a1a1a;">${channelsSection(matches)}</div>`,
+  });
+}
+
 // ─── Fetch-Matches Cron Email ─────────────────────────────────────────────────
 
 export interface CronMatchItem {
@@ -603,11 +660,12 @@ export async function sendFetchMatchesCronEmail(params: {
   insertedMatches: CronMatchItem[];
   skippedMatches: CronMatchItem[];
   reminderOnlyMatches?: ReminderOnlyMatchItem[];
+  channelMatches?: ChannelMatchItem[];
   from: string;
   to: string;
 }): Promise<void> {
   const to = 'ahmed.m.maamoun94@gmail.com';
-  const { inserted, skipped, errors, insertedMatches, skippedMatches, reminderOnlyMatches = [], from, to: windowTo } = params;
+  const { inserted, skipped, errors, insertedMatches, skippedMatches, reminderOnlyMatches = [], channelMatches = [], from, to: windowTo } = params;
   const timestamp = new Date().toUTCString();
 
   function matchRows(matches: CronMatchItem[]): string {
@@ -708,6 +766,7 @@ export async function sendFetchMatchesCronEmail(params: {
         ${matchTable('Inserted matches', '#16a34a', insertedMatches, inserted)}
         ${skipped > 0 ? matchTable('Already in DB', '#9ca3af', skippedMatches, skipped) : ''}
         ${reminderOnlySection(reminderOnlyMatches)}
+        ${channelsSection(channelMatches)}
       </div>
     </div>`;
 

@@ -23,6 +23,7 @@ beforeEach(() => {
   vi.stubEnv('CHANNELS_API_SECRET', 's3cret');
   mocks.findUnique.mockResolvedValue(match);
   mocks.replace.mockResolvedValue(undefined);
+  mocks.findMany.mockResolvedValue([]);
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
@@ -40,7 +41,7 @@ it('replaces stored rows on ok, keeping only wanted channels', async () => {
     { country: 'EG', name: ' beIN Sports 1 ', source: 'whichchannel', sourceUrl: 'https://x/y' },
     { country: 'FR', name: 'DAZN', source: 'whichchannel' },
   ] });
-  expect(await refreshMatchChannels(5)).toEqual({ outcome: 'replaced' });
+  expect(await refreshMatchChannels(5)).toMatchObject({ outcome: 'replaced' });
   expect(mocks.replace).toHaveBeenCalledWith(5, [
     { matchId: 5, countryCode: 'EG', name: 'beIN Sports 1', source: 'whichchannel', sourceUrl: 'https://x/y' },
   ]);
@@ -80,7 +81,7 @@ it('keeps Saudi Arabia and Egypt channels', async () => {
     { country: 'SA', name: 'beIN Sports 2', source: 'wheretowatchsports' },
     { country: 'EG', name: 'Canal+ Sport', source: 'wheretowatchsports' },
   ] });
-  expect(await refreshMatchChannels(5)).toEqual({ outcome: 'replaced' });
+  expect(await refreshMatchChannels(5)).toMatchObject({ outcome: 'replaced' });
   expect(mocks.replace.mock.calls[0][1].map((r: { countryCode: string }) => r.countryCode)).toEqual(['SA', 'EG']);
 });
 
@@ -125,4 +126,13 @@ it("returns only the matches on today's Cairo date", async () => {
     { externalId: 2, kickoffTime: new Date('2026-12-26T22:30:00Z') }, // 00:30 on the 27th in Cairo
   ]);
   expect(await getTodaysExternalIds(new Date('2026-12-26T06:00:00Z'))).toEqual([1]);
+});
+
+it('reports only the channels that were not stored before', async () => {
+  mocks.findMany.mockResolvedValue([{ countryCode: 'QA', name: 'beIN Sports 1' }]);
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ status: 'ok', channels: [
+    { country: 'QA', name: 'beIN Sports 1', source: 'wheretowatchsports' },
+    { country: 'QA', name: 'beIN Sports 2', source: 'wheretowatchsports' },
+  ] }))));
+  expect(await refreshMatchChannels(5)).toEqual({ outcome: 'replaced', added: ['beIN Sports 2'] });
 });

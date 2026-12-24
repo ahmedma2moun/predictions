@@ -11,6 +11,18 @@ interface ChannelsApiResponse { status: 'ok' | 'not_found' | 'blocked' | 'error'
 export type RefreshOutcome =
   | 'disabled' | 'match_not_found' | 'skipped_status' | 'skipped_past' | 'replaced' | 'no_channels' | 'blocked' | 'error';
 
+/** What one lookup did to a match, for the cron emails. */
+export interface MatchChannelReport {
+  homeTeamName: string;
+  awayTeamName: string;
+  kickoffTime: Date;
+  outcome: RefreshOutcome | 'failed';
+  /** Channel names that were not stored before this lookup. */
+  added: string[];
+}
+
+interface RefreshResult { outcome: RefreshOutcome; added?: string[] }
+
 /** The feature is off unless both env vars are set. */
 export function isChannelsFeatureEnabled(): boolean {
   return !!process.env.CHANNELS_API_URL && !!process.env.CHANNELS_API_SECRET;
@@ -42,7 +54,7 @@ export async function getMatchChannels(matchId: number): Promise<GroupedChannels
 export async function refreshMatchChannels(
   matchId: number,
   opts: { timeoutMs?: number } = {},
-): Promise<{ outcome: RefreshOutcome }> {
+): Promise<RefreshResult> {
   if (!isChannelsFeatureEnabled()) return { outcome: 'disabled' };
 
   const match = await MatchRepository.findUnique({ where: { id: matchId } });
@@ -92,48 +104,79 @@ export async function refreshMatchChannels(
 
   if (body.status !== 'ok' || rows.length === 0) return { outcome: 'no_channels' };
 
+  const stored = await MatchChannelRepository.findMany({ where: { matchId }, select: { countryCode: true, name: true } });
+  const known = new Set(stored.map(r => `${r.countryCode}|${r.name}`));
   await MatchChannelRepository.replaceForMatch(matchId, rows);
-  return { outcome: 'replaced' };
+  const added = [...new Set(rows.filter(r => !known.has(`${r.countryCode}|${r.name}`)).map(r => r.name))]
+    .sort((a, b) => a.localeCompare(b));
+  return { outcome: 'replaced', added };
 }
 
 /** Webhook entry point: QStash jobs carry the provider fixture id, as the reminder jobs do. */
 export async function refreshMatchChannelsByExternalId(
   externalId: number,
   opts: { timeoutMs?: number } = {},
-): Promise<{ outcome: RefreshOutcome }> {
+): Promise<RefreshResult> {
   const match = await MatchRepository.findUnique({ where: { externalId }, select: { id: true } });
   if (!match) return { outcome: 'match_not_found' };
   return refreshMatchChannels(match.id, opts);
 }
 
+/** Names the looked-up fixtures for the emails; fixtures no longer in the database are left out. Never throws. */
+async function buildReports(results: Map<number, Pick<MatchChannelReport, 'outcome' | 'added'>>): Promise<MatchChannelReport[]> {
+  if (results.size === 0) return [];
+  try {
+    const rows = await MatchRepository.findMany({
+      where: { externalId: { in: [...results.keys()] } },
+      select: { externalId: true, homeTeamName: true, awayTeamName: true, kickoffTime: true },
+    });
+    return rows.map(r => ({
+      homeTeamName: r.homeTeamName,
+      awayTeamName: r.awayTeamName,
+      kickoffTime: r.kickoffTime,
+      ...results.get(r.externalId!)!,
+    }));
+  } catch (e) {
+    logger.error('[match-channels] Could not load fixtures for the report:', { error: e instanceof Error ? e.message : String(e) });
+    return [];
+  }
+}
+
 /**
  * Refreshes channels for several matches, one at a time (the channels API fetches one page at a time).
- * Stops starting new lookups once `budgetMs` is spent; never throws. Returns outcome counts.
+ * Stops starting new lookups once `budgetMs` is spent; never throws. Returns outcome counts
+ * and, per attempted match that exists, the channels it gained.
  */
 export async function refreshChannelsForExternalIds(
   externalIds: number[],
   opts: { budgetMs: number; callTimeoutMs?: number },
-): Promise<{ attempted: number; counts: Record<string, number> }> {
+): Promise<{ attempted: number; counts: Record<string, number>; matches: MatchChannelReport[] }> {
   const deadline = Date.now() + opts.budgetMs;
   const counts: Record<string, number> = {};
   let attempted = 0;
+  const results = new Map<number, Pick<MatchChannelReport, 'outcome' | 'added'>>();
   for (const externalId of externalIds) {
     const remaining = deadline - Date.now();
     if (remaining < 2_000) break;
     attempted++;
+    let outcome: MatchChannelReport['outcome'] = 'failed';
+    let added: string[] = [];
     try {
-      const { outcome } = await refreshMatchChannelsByExternalId(externalId, {
+      const result = await refreshMatchChannelsByExternalId(externalId, {
         timeoutMs: Math.min(opts.callTimeoutMs ?? REQUEST_TIMEOUT_MS, remaining),
       });
-      counts[outcome] = (counts[outcome] ?? 0) + 1;
+      outcome = result.outcome;
+      added = result.added ?? [];
     } catch (e) {
-      counts.failed = (counts.failed ?? 0) + 1;
       logger.error('[match-channels] Batch refresh failed for fixture:', {
         externalId, error: e instanceof Error ? e.message : String(e),
       });
     }
+    counts[outcome] = (counts[outcome] ?? 0) + 1;
+    results.set(externalId, { outcome, added });
   }
-  return { attempted, counts };
+  const matches = await buildReports(results);
+  return { attempted, counts, matches };
 }
 
 const cairoDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' });

@@ -88,6 +88,8 @@ export async function fetchAndInsertMatches(params: {
   teamExternalIds?: Set<number>;
   sendNotifications?: boolean;
   strictReminderScheduling?: boolean;
+  /** When false, the caller fetches today's TV channels itself (default true). */
+  dispatchChannels?: boolean;
   logPrefix: string;
 }): Promise<FetchMatchesSummary> {
   const { from, to, fromDate, leagueId, filterByTeams = false, teamExternalIds, sendNotifications = true, logPrefix } = params;
@@ -218,7 +220,7 @@ export async function fetchAndInsertMatches(params: {
   }
 
   // Matches are saved; fetch TV channels for today's matches (fire-and-forget).
-  await dispatchTodaysMatchChannelFetch(logPrefix);
+  if (params.dispatchChannels !== false) await dispatchTodaysMatchChannelFetch(logPrefix);
 
   if (sendNotifications) {
     await sendNewMatchNotifications(fromDate, inserted, logPrefix);

@@ -74,7 +74,7 @@ it('batch refresh keeps going after a failed match and counts outcomes', async (
     .mockResolvedValueOnce({ id: 9, status: 'scheduled', homeTeamName: 'A', awayTeamName: 'B', kickoffTime: new Date(Date.now() + 3_600_000) });
   fetchMock.mockRejectedValue(new Error('down'));
   const r = await refreshChannelsForExternalIds([1, 2], { budgetMs: 60_000 });
-  expect(r).toEqual({ attempted: 2, counts: { match_not_found: 1, failed: 1 } });
+  expect(r).toMatchObject({ attempted: 2, counts: { match_not_found: 1, failed: 1 } });
 });
 
 // ---- daily fetch-channels cron ----
@@ -112,4 +112,12 @@ it('fetch-channels cron also accepts POST (QStash console default)', async () =>
     method: 'POST', headers: { authorization: 'Bearer cron-secret' },
   }));
   expect(res.status).toBe(200);
+});
+
+it('batch refresh names each looked-up match in its report', async () => {
+  const kickoffTime = new Date('2026-12-26T17:30:00Z');
+  mocks.findUnique.mockResolvedValue(null);
+  mocks.findMany.mockResolvedValue([{ externalId: 1, homeTeamName: 'Hull City', awayTeamName: 'Liverpool', kickoffTime }]);
+  const r = await refreshChannelsForExternalIds([1], { budgetMs: 60_000 });
+  expect(r.matches).toEqual([{ homeTeamName: 'Hull City', awayTeamName: 'Liverpool', kickoffTime, outcome: 'match_not_found', added: [] }]);
 });

@@ -371,7 +371,9 @@ Daily catch-up (QStash schedule `predictions-fetch-channels`, 08:00 UTC; auth vi
 **Response**: `{ dispatched: number, timestamp }`, or `{ skipped: 'channels API not configured' }`. `401` without valid cron auth.
 
 ### POST /api/cron/match-channels
-Internal endpoint called (fire-and-forget) by `fetchAndInsertMatches()` — i.e. by the `fetch-matches` cron and the admin fetch actions — after matches are saved, with today's matches, and by the daily `fetch-channels` cron. Auth: `Authorization: Bearer ${CRON_SECRET}` only (constant-time compare).
+Internal endpoint called (fire-and-forget) by `fetchAndInsertMatches()` — i.e. by the admin fetch actions (the `fetch-matches` cron does its own lookups and lists the added channels in its email) — after matches are saved, with today's matches, and by the daily `fetch-channels` cron. Auth: `Authorization: Bearer ${CRON_SECRET}` only (constant-time compare).
+
+After the lookups it emails the admin the channels added per match.
 
 **Body**: `{ externalIds: number[] }` (integers, max 500)
 
