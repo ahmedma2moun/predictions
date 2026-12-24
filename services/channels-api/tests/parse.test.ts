@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { UnexpectedPageError, looksLikeChallenge, parseListingPage } from '../src/parse.js';
+import { UnexpectedPageError, looksLikeChallenge, parseListingPage, parseMatchPage } from '../src/parse.js';
 
 const fixture = (n: string) => readFileSync(new URL(`./fixtures/${n}`, import.meta.url), 'utf8');
 
@@ -37,6 +37,20 @@ describe('parseListingPage', () => {
 
   it('throws on an unknown layout', () => {
     expect(() => parseListingPage('<html><body>hi</body></html>')).toThrow(UnexpectedPageError);
+  });
+});
+
+describe('parseMatchPage', () => {
+  it('reads TV channels with their country and drops radio and highlights', () => {
+    expect(parseMatchPage(fixture('match-page.html'))).toEqual([
+      { country: 'BA', name: 'Arena Premium 1 BiH' },
+      { country: 'QA', name: 'beIN Sports MENA 1' },
+      { country: 'AL', name: 'SuperSport 2 Albania' },
+    ]);
+  });
+
+  it('throws on an unknown layout', () => {
+    expect(() => parseMatchPage('<html><body>hi</body></html>')).toThrow(UnexpectedPageError);
   });
 });
 

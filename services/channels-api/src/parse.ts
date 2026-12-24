@@ -65,3 +65,28 @@ export function parseListingPage(html: string): ListingPage {
   });
   return { events, tabs };
 }
+
+/**
+ * A single match page. Its list is much fuller than the listing card, which can be empty.
+ * Radio and highlights entries carry a type badge and are dropped, as on listing cards.
+ */
+export function parseMatchPage(html: string): ListingEvent['channels'] {
+  const $ = cheerio.load(html);
+  if ($('.fixture-detail-card').length === 0) {
+    throw new UnexpectedPageError('match page has no fixture detail card');
+  }
+  const channels: ListingEvent['channels'] = [];
+  const seen = new Set<string>();
+  $('a.fixture-detail-channel').each((_, el) => {
+    const row = $(el);
+    if (row.find('.channel-type-radio, .channel-type-highlights').length > 0) return;
+    // The name is the only span without a class; the others hold the flag and chips.
+    const name = row.children('span:not([class])').first().text().replace(/\s+/g, ' ').trim();
+    const country = (row.find('.ch-flag img').attr('alt') ?? '').toUpperCase();
+    const key = `${country}|${name}`;
+    if (!/^[A-Z]{2}$/.test(country) || !name || seen.has(key)) return;
+    seen.add(key);
+    channels.push({ country, name });
+  });
+  return channels;
+}
