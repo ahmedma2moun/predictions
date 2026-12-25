@@ -182,23 +182,25 @@ export async function refreshChannelsForExternalIds(
 const cairoDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' });
 
 /**
- * externalIds of today's (Cairo date) matches that have not kicked off, including those that
- * already have channels, so that a refresh adds any that are missing.
+ * externalIds of tomorrow's (Cairo date) matches, including those that already have channels, so that a refresh adds any that are missing.
  */
-export async function getTodaysExternalIds(now = new Date()): Promise<number[]> {
+export async function getTomorrowsExternalIds(now = new Date()): Promise<number[]> {
   const rows = await MatchRepository.findMany({
     where: {
       status: 'scheduled',
       externalId: { not: null },
-      // Wider than a day; the Cairo date check below narrows it.
-      kickoffTime: { gt: now, lte: new Date(now.getTime() + 36 * 60 * 60 * 1000) },
+      // Covers all of tomorrow; the Cairo date check below narrows it.
+      kickoffTime: { gt: now, lte: new Date(now.getTime() + 60 * 60 * 60 * 1000) },
     },
     select: { externalId: true, kickoffTime: true },
     orderBy: { kickoffTime: 'asc' },
   });
-  const today = cairoDay.format(now);
+  // Step the calendar date, not 24 hours, so a daylight-saving change cannot skip or repeat a day.
+  const next = new Date(`${cairoDay.format(now)}T12:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  const tomorrow = next.toISOString().slice(0, 10);
   return rows
-    .filter(r => cairoDay.format(r.kickoffTime) === today)
+    .filter(r => cairoDay.format(r.kickoffTime) === tomorrow)
     .map(r => r.externalId)
     .filter((id): id is number => id !== null);
 }

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse, after } from 'next/server';
 import { fetchAndInsertMatches, buildReminderOnlyNotices, getWeeklyFetchWindow } from '@/lib/matches-processor';
 import { logger } from '@/lib/logger';
 import { sendFetchMatchesCronEmail } from '@/lib/email';
-import { getTodaysExternalIds, isChannelsFeatureEnabled, refreshChannelsForExternalIds, type MatchChannelReport } from '@/lib/services/match-channel-service';
+import { getTomorrowsExternalIds, isChannelsFeatureEnabled, refreshChannelsForExternalIds, type MatchChannelReport } from '@/lib/services/match-channel-service';
 import { verifyCronRequest } from '@/lib/cron-auth';
 import { withApiLogging } from '@/lib/logging/with-api-logging';
 
@@ -10,11 +10,11 @@ import { withApiLogging } from '@/lib/logging/with-api-logging';
 export const maxDuration = 300;
 const CHANNELS_BUDGET_MS = 200_000;
 
-/** Looks up today's channels so the email can list them. Never throws. */
-async function fetchTodaysChannels(): Promise<MatchChannelReport[]> {
+/** Looks up tomorrow's channels so the email can list them. Never throws. */
+async function fetchTomorrowsChannels(): Promise<MatchChannelReport[]> {
   if (!isChannelsFeatureEnabled()) return [];
   try {
-    const ids = await getTodaysExternalIds();
+    const ids = await getTomorrowsExternalIds();
     const { matches } = await refreshChannelsForExternalIds(ids, { budgetMs: CHANNELS_BUDGET_MS, callTimeoutMs: 90_000 });
     return matches;
   } catch (e) {
@@ -44,7 +44,7 @@ export const GET = withApiLogging('cron.fetch-matches.get', async function GET(r
   logger.info('[cron/fetch-matches] Done —', JSON.parse(JSON.stringify(summary)));
 
   after(async () => {
-    const channelMatches = await fetchTodaysChannels();
+    const channelMatches = await fetchTomorrowsChannels();
     try {
       const reminderOnlyMatches = await buildReminderOnlyNotices([...insertedMatches, ...skippedMatches]);
       await sendFetchMatchesCronEmail({ inserted, skipped, errors, insertedMatches, skippedMatches, reminderOnlyMatches, channelMatches, from, to });

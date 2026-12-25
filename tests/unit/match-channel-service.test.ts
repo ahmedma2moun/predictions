@@ -8,7 +8,7 @@ vi.mock('@/lib/repositories/match-channel-repository', () => ({
 vi.mock('@/lib/logger', () => ({ logger: { info: vi.fn(), error: vi.fn() } }));
 
 import { isWantedChannel } from '@/lib/match-channel-countries';
-import { getMatchChannels, getTodaysExternalIds, groupChannels, refreshMatchChannels } from '@/lib/services/match-channel-service';
+import { getMatchChannels, getTomorrowsExternalIds, groupChannels, refreshMatchChannels } from '@/lib/services/match-channel-service';
 
 const match = {
   id: 5, status: 'scheduled', homeTeamName: 'Inter', awayTeamName: 'Lazio',
@@ -120,12 +120,14 @@ it.each([
   expect(isWantedChannel(name)).toBe(wanted);
 });
 
-it("returns only the matches on today's Cairo date", async () => {
+it("returns only the matches on tomorrow's Cairo date", async () => {
   mocks.matches.mockResolvedValue([
-    { externalId: 1, kickoffTime: new Date('2026-12-26T17:30:00Z') },
+    { externalId: 1, kickoffTime: new Date('2026-12-26T17:30:00Z') }, // today
     { externalId: 2, kickoffTime: new Date('2026-12-26T22:30:00Z') }, // 00:30 on the 27th in Cairo
+    { externalId: 3, kickoffTime: new Date('2026-12-27T19:00:00Z') },
+    { externalId: 4, kickoffTime: new Date('2026-12-27T22:30:00Z') }, // the 28th in Cairo
   ]);
-  expect(await getTodaysExternalIds(new Date('2026-12-26T06:00:00Z'))).toEqual([1]);
+  expect(await getTomorrowsExternalIds(new Date('2026-12-26T06:00:00Z'))).toEqual([2, 3]);
 });
 
 it('reports only the channels that were not stored before', async () => {

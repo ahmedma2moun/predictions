@@ -84,14 +84,14 @@ it('fetch-channels cron rejects unauthenticated calls', async () => {
   expect(res.status).toBe(401);
 });
 
-it("fetch-channels cron dispatches all of today's matches, with or without channels", async () => {
+it("fetch-channels cron dispatches all of tomorrow's matches, with or without channels", async () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-12-26T06:00:00Z'));
   const { GET } = await import('@/app/api/cron/fetch-channels/route');
   mocks.findMany.mockResolvedValue([
-    { externalId: 11, kickoffTime: new Date('2026-12-26T12:30:00Z') },
-    { externalId: 12, kickoffTime: new Date('2026-12-26T17:30:00Z') },
-    { externalId: 13, kickoffTime: new Date('2026-12-27T14:00:00Z') },
+    { externalId: 11, kickoffTime: new Date('2026-12-27T12:30:00Z') },
+    { externalId: 12, kickoffTime: new Date('2026-12-27T17:30:00Z') },
+    { externalId: 13, kickoffTime: new Date('2026-12-26T14:00:00Z') },
   ]);
   fetchMock.mockResolvedValue({ ok: true, status: 202 });
   const res = await GET(new NextRequest('https://app.example.invalid/api/cron/fetch-channels', {

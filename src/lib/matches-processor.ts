@@ -10,7 +10,7 @@ import { sendPushToUsers } from './fcm';
 import { registerLiveGoalChain } from '@/lib/live-goal-service';
 import { registerMatchReminderChain } from '@/lib/match-reminder-service';
 import { registerMatchChannelJobs } from '@/lib/match-channel-scheduler';
-import { dispatchTodaysMatchChannelFetch } from '@/lib/match-channel-dispatch';
+import { dispatchTomorrowsMatchChannelFetch } from '@/lib/match-channel-dispatch';
 import { MatchRepository } from '@/lib/repositories/match-repository';
 import { SeasonService } from '@/lib/services/season-service';
 import { requireString, requireDate } from '@/lib/validation';
@@ -88,7 +88,7 @@ export async function fetchAndInsertMatches(params: {
   teamExternalIds?: Set<number>;
   sendNotifications?: boolean;
   strictReminderScheduling?: boolean;
-  /** When false, the caller fetches today's TV channels itself (default true). */
+  /** When false, the caller fetches tomorrow's TV channels itself (default true). */
   dispatchChannels?: boolean;
   logPrefix: string;
 }): Promise<FetchMatchesSummary> {
@@ -219,8 +219,8 @@ export async function fetchAndInsertMatches(params: {
     }
   }
 
-  // Matches are saved; fetch TV channels for today's matches (fire-and-forget).
-  if (params.dispatchChannels !== false) await dispatchTodaysMatchChannelFetch(logPrefix);
+  // Matches are saved; fetch TV channels for tomorrow's matches (fire-and-forget).
+  if (params.dispatchChannels !== false) await dispatchTomorrowsMatchChannelFetch(logPrefix);
 
   if (sendNotifications) {
     await sendNewMatchNotifications(fromDate, inserted, logPrefix);

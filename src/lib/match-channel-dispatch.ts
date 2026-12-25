@@ -1,4 +1,4 @@
-import { getTodaysExternalIds, isChannelsFeatureEnabled } from '@/lib/services/match-channel-service';
+import { getTomorrowsExternalIds, isChannelsFeatureEnabled } from '@/lib/services/match-channel-service';
 import { logger } from '@/lib/logger';
 
 const DISPATCH_TIMEOUT_MS = 3_000;
@@ -32,15 +32,15 @@ export async function dispatchMatchChannelFetch(externalIds: number[], logPrefix
   }
 }
 
-/** Dispatches a channel fetch for all of today's matches and returns how many. Never throws. */
-export async function dispatchTodaysMatchChannelFetch(logPrefix: string): Promise<number> {
+/** Dispatches a channel fetch for all of tomorrow's matches and returns how many. Never throws. */
+export async function dispatchTomorrowsMatchChannelFetch(logPrefix: string): Promise<number> {
   if (!isChannelsFeatureEnabled()) return 0;
   try {
-    const externalIds = await getTodaysExternalIds();
+    const externalIds = await getTomorrowsExternalIds();
     await dispatchMatchChannelFetch(externalIds, logPrefix);
     return externalIds.length;
   } catch (e) {
-    logger.error(`[${logPrefix}] Could not load today's matches for the channel fetch:`, { error: e instanceof Error ? e.message : String(e) });
+    logger.error(`[${logPrefix}] Could not load tomorrow's matches for the channel fetch:`, { error: e instanceof Error ? e.message : String(e) });
     return 0;
   }
 }
