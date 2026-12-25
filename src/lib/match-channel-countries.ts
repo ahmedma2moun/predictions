@@ -1,13 +1,16 @@
 /**
  * Only channels from these broadcasters are stored, whatever their country.
- * Matched at the start of a word, so "Canal+" counts but "Canale 5" does not.
+ * Matched at the start of a word.
  */
-const WANTED_CHANNELS = [/\barena/i, /\btring/i, /\bbein/i, /\bcanal(?![a-z])/i, /\bpolsat/i];
+const WANTED_CHANNELS = [/\barena/i, /\btring/i, /\bpolsat/i];
 const SUPERSPORT = /\bsuper ?sport/i;
 
 /** SuperSport counts only for its Albanian channels (the name says "Albania"). */
 export function isWantedChannel(name: string): boolean {
   if (SUPERSPORT.test(name)) return /albania/i.test(name);
+  // Canal+ counts only for its Polish channels, beIN only for MENA.
+  if (/\bcanal\+/i.test(name)) return /\bpolska\b/i.test(name);
+  if (/\bbein\b/i.test(name)) return /\bmena\b/i.test(name);
   return WANTED_CHANNELS.some(pattern => pattern.test(name));
 }
 

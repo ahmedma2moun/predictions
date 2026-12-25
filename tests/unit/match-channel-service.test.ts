@@ -38,12 +38,12 @@ it('is off when the env vars are unset', async () => {
 
 it('replaces stored rows on ok, keeping only wanted channels', async () => {
   reply({ status: 'ok', channels: [
-    { country: 'EG', name: ' beIN Sports 1 ', source: 'whichchannel', sourceUrl: 'https://x/y' },
+    { country: 'EG', name: ' beIN Sports MENA 1 ', source: 'whichchannel', sourceUrl: 'https://x/y' },
     { country: 'FR', name: 'DAZN', source: 'whichchannel' },
   ] });
   expect(await refreshMatchChannels(5)).toMatchObject({ outcome: 'replaced' });
   expect(mocks.replace).toHaveBeenCalledWith(5, [
-    { matchId: 5, countryCode: 'EG', name: 'beIN Sports 1', source: 'whichchannel', sourceUrl: 'https://x/y' },
+    { matchId: 5, countryCode: 'EG', name: 'beIN Sports MENA 1', source: 'whichchannel', sourceUrl: 'https://x/y' },
   ]);
   const [url, init] = fetchMock.mock.calls[0];
   expect(url).toBe('https://channels.example.invalid/channels');
@@ -78,8 +78,8 @@ it('skips matches that already kicked off, even if still marked scheduled', asyn
 
 it('keeps Saudi Arabia and Egypt channels', async () => {
   reply({ status: 'ok', channels: [
-    { country: 'SA', name: 'beIN Sports 2', source: 'wheretowatchsports' },
-    { country: 'EG', name: 'Canal+ Sport', source: 'wheretowatchsports' },
+    { country: 'SA', name: 'beIN Sports MENA 2', source: 'wheretowatchsports' },
+    { country: 'EG', name: 'Canal+ Sport Polska', source: 'wheretowatchsports' },
   ] });
   expect(await refreshMatchChannels(5)).toMatchObject({ outcome: 'replaced' });
   expect(mocks.replace.mock.calls[0][1].map((r: { countryCode: string }) => r.countryCode)).toEqual(['SA', 'EG']);
@@ -103,6 +103,8 @@ it('groups by country name order with sorted, unique names', async () => {
   ]);
   mocks.findMany.mockResolvedValue([]);
   expect(await getMatchChannels(5)).toEqual([]);
+  mocks.findMany.mockResolvedValue([{ countryCode: 'FR', name: 'Canal+ France' }, { countryCode: 'PL', name: 'Canal+ Extra 1 Polska' }]);
+  expect(await getMatchChannels(5)).toEqual([{ countryCode: 'PL', names: ['Canal+ Extra 1 Polska'] }]);
 });
 
 it('passes a custom timeout to the channels API request', async () => {
@@ -115,7 +117,9 @@ it.each([
   ['Arena Premium 1 BiH', true], ['Arenasport 2', true], ['Tring Sport 1', true], ['beIN Connect MENA', true], ['beIN MENA 4K UHD', true],
   ['beIN Sports MENA 1', true], ['beIN Sports MENA English 1', true],
   ['Canal+ Extra 1 Polska', true], ['Polsat Sport 1', true], ['SuperSport 2 Albania', true], ['Super Sport 1 Albania', true],
-  ['SuperSport Premier League', false], ['Canale 5', false], ['MBC 1', false], ['DAZN', false],
+  ['SuperSport Premier League', false],
+  ['CANAL+ Sport 2 Polska', true], ['Canal+ France', false], ['Canal+ Sport Cesko', false], ['Polska Canal', false],
+  ['beIN Connect Türkiye', false], ['beIN Sports 1', false], ['Canale 5', false], ['MBC 1', false], ['DAZN', false],
 ])('wanted channel %s: %s', (name, wanted) => {
   expect(isWantedChannel(name)).toBe(wanted);
 });
@@ -131,10 +135,10 @@ it("returns only the matches on tomorrow's Cairo date", async () => {
 });
 
 it('reports only the channels that were not stored before', async () => {
-  mocks.findMany.mockResolvedValue([{ countryCode: 'QA', name: 'beIN Sports 1' }]);
+  mocks.findMany.mockResolvedValue([{ countryCode: 'QA', name: 'beIN Sports MENA 1' }]);
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ status: 'ok', channels: [
-    { country: 'QA', name: 'beIN Sports 1', source: 'wheretowatchsports' },
-    { country: 'QA', name: 'beIN Sports 2', source: 'wheretowatchsports' },
+    { country: 'QA', name: 'beIN Sports MENA 1', source: 'wheretowatchsports' },
+    { country: 'QA', name: 'beIN Sports MENA 2', source: 'wheretowatchsports' },
   ] }))));
-  expect(await refreshMatchChannels(5)).toEqual({ outcome: 'replaced', added: ['beIN Sports 2'] });
+  expect(await refreshMatchChannels(5)).toEqual({ outcome: 'replaced', added: ['beIN Sports MENA 2'] });
 });

@@ -44,7 +44,8 @@ export async function getMatchChannels(matchId: number): Promise<GroupedChannels
     where: { matchId },
     select: { countryCode: true, name: true },
   });
-  return groupChannels(rows);
+  // Filtered here too, so rows stored under an earlier, looser rule are not shown.
+  return groupChannels(rows.filter(r => isWantedChannel(r.name)));
 }
 
 /**
