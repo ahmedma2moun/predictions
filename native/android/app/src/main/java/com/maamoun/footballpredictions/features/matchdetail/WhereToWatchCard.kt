@@ -42,14 +42,14 @@ fun WhereToWatchCard(channels: List<ChannelGroup>) {
             val country = channelCountryName(group.countryCode)
             Row(
                 Modifier.fillMaxWidth().padding(vertical = Tokens.Spacing.xs)
-                    .semantics(mergeDescendants = true) { contentDescription = "$country: ${group.names.joinToString(", ")}" },
+                    .semantics(mergeDescendants = true) { contentDescription = "$country: ${group.labels.joinToString(", ")}" },
                 horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.md),
             ) {
                 Row(Modifier.width(128.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(countryFlag(group.countryCode), modifier = Modifier.clearAndSetSemantics { })
                     Text(country, color = c.foreground, maxLines = 1, overflow = TextOverflow.Ellipsis, style = appFont(Tokens.FontSize.sm, W.Semibold))
                 }
-                Text(group.names.joinToString(" · "), color = c.mutedForeground, style = appFont(Tokens.FontSize.sm), modifier = Modifier.weight(1f))
+                Text(group.labels.joinToString(" · "), color = c.mutedForeground, style = appFont(Tokens.FontSize.sm), modifier = Modifier.weight(1f))
             }
         }
     }

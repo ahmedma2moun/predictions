@@ -114,7 +114,11 @@
       "names": [
         "Polsat Box Go",
         "Polsat Sport 1"
-      ]
+      ],
+      "satellites": {
+        "Polsat Box Go": "Hotbird",
+        "Polsat Sport 1": "Hotbird"
+      }
     }
   ]
 }

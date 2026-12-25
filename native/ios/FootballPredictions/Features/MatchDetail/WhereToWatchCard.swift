@@ -30,7 +30,7 @@ struct WhereToWatchCard: View {
                                 .appFont(Tokens.FontSize.sm, .semibold).foregroundStyle(c.foreground).lineLimit(1)
                         }
                         .frame(width: 128, alignment: .leading)
-                        Text(group.names.joined(separator: " · "))
+                        Text(group.labels.joined(separator: " · "))
                             .appFont(Tokens.FontSize.sm).foregroundStyle(c.mutedForeground)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }

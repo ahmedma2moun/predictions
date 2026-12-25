@@ -118,7 +118,12 @@ data class OtherPrediction(
 data class ChannelGroup(
     val countryCode: String,
     val names: List<String>,
-)
+    /** Satellite by channel name. Absent from older servers. */
+    val satellites: Map<String, String> = emptyMap(),
+) {
+    /** Names with their satellite, e.g. "Polsat Sport 1 (Hotbird)". */
+    val labels: List<String> get() = names.map { name -> satellites[name]?.let { "$name ($it)" } ?: name }
+}
 
 /** `MatchListItem` plus detail-only fields (flattened — no inheritance on the wire). */
 @Serializable

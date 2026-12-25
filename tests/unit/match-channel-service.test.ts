@@ -7,7 +7,7 @@ vi.mock('@/lib/repositories/match-channel-repository', () => ({
 }));
 vi.mock('@/lib/logger', () => ({ logger: { info: vi.fn(), error: vi.fn() } }));
 
-import { isWantedChannel } from '@/lib/match-channel-countries';
+import { channelSatellite, isWantedChannel } from '@/lib/match-channel-countries';
 import { getMatchChannels, getTomorrowsExternalIds, groupChannels, refreshMatchChannels } from '@/lib/services/match-channel-service';
 
 const match = {
@@ -98,8 +98,8 @@ it('groups by country name order with sorted, unique names', async () => {
     { countryCode: 'PL', name: 'Polsat' }, { countryCode: 'AL', name: 'Tring' },
     { countryCode: 'AL', name: 'Arena' }, { countryCode: 'AL', name: 'Arena' },
   ])).toEqual([
-    { countryCode: 'AL', names: ['Arena', 'Tring'] },
-    { countryCode: 'PL', names: ['Polsat'] },
+    { countryCode: 'AL', names: ['Arena', 'Tring'], satellites: { Arena: 'Eutelsat 16', Tring: 'Eutelsat 16' } },
+    { countryCode: 'PL', names: ['Polsat'], satellites: { Polsat: 'Hotbird' } },
   ]);
   mocks.findMany.mockResolvedValue([]);
   expect(await getMatchChannels(5)).toEqual([]);
@@ -139,4 +139,12 @@ it('reports only the channels that were not stored before', async () => {
     { country: 'QA', name: 'beIN Sports MENA 2', source: 'wheretowatchsports' },
   ] }))));
   expect(await refreshMatchChannels(5)).toEqual({ outcome: 'replaced', added: ['beIN Sports MENA 2'] });
+});
+
+it.each([
+  ['Arena Sport 1 Hrvatska', 'Eutelsat 16'], ['Tring Sport 1', 'Eutelsat 16'], ['SuperSport 2 Albania', 'Eutelsat 16'],
+  ['Canal+ Extra 1 Polska', 'Hotbird'], ['Polsat Sport 1', 'Hotbird'], ['Eleven Sports 1 Polska', 'Hotbird'],
+  ['beIN Sports MENA 1', 'Nilesat'], ['DAZN', null],
+])('satellite of %s: %s', (name, satellite) => {
+  expect(channelSatellite(name)).toBe(satellite);
 });

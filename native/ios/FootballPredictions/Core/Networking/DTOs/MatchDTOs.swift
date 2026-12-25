@@ -128,6 +128,13 @@ struct OtherPrediction: Codable, Equatable, Sendable {
 struct ChannelGroup: Codable, Equatable, Sendable {
     let countryCode: String
     let names: [String]
+    /// Satellite by channel name. Absent from older servers.
+    let satellites: [String: String]?
+
+    /// Names with their satellite, e.g. "Polsat Sport 1 (Hotbird)".
+    var labels: [String] {
+        names.map { name in satellites?[name].map { "\(name) (\($0))" } ?? name }
+    }
 }
 
 /// `MatchListItem` plus detail-only fields (flattened — no inheritance on the wire).

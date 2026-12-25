@@ -20,7 +20,7 @@ export function WhereToWatch({ channels }: { channels: GroupedChannels[] | null 
                 {countryName(group.countryCode)}
               </span>
             </span>
-            <span className="flex-1 min-w-0 text-muted-foreground">{group.names.join(" · ")}</span>
+            <span className="flex-1 min-w-0 text-muted-foreground">{group.names.map(n => (group.satellites?.[n] ? `${n} (${group.satellites[n]})` : n)).join(" · ")}</span>
           </div>
         ))}
       </CardContent>

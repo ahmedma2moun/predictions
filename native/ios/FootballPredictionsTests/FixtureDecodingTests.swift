@@ -105,6 +105,7 @@ final class FixtureDecodingTests: XCTestCase {
         XCTAssertEqual(d.allPredictions?.count, 2)
         XCTAssertEqual(d.channels?.map(\.countryCode), ["EG", "PL"])
         XCTAssertEqual(d.channels?.first?.names.first, "MBC 1")
+        XCTAssertEqual(d.channels?.last?.labels.first, "Polsat Box Go (Hotbird)")
         XCTAssertEqual(d.allPredictions?.first?.oddsBonus?.finalScore, 5)
         let f = try decode(MatchDetail.self, "match-detail-finished")
         XCTAssertEqual(f.result?.penaltyHomeScore, 4)

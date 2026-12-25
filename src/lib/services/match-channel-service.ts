@@ -1,6 +1,6 @@
 import { MatchRepository } from '@/lib/repositories/match-repository';
 import { MatchChannelRepository } from '@/lib/repositories/match-channel-repository';
-import { countryName, isWantedChannel, type GroupedChannels } from '@/lib/match-channel-countries';
+import { channelSatellite, countryName, isWantedChannel, type GroupedChannels } from '@/lib/match-channel-countries';
 import { logger } from '@/lib/logger';
 
 const REQUEST_TIMEOUT_MS = 90_000; // Render free-tier cold starts can take a minute.
@@ -32,10 +32,15 @@ export function isChannelsFeatureEnabled(): boolean {
 export function groupChannels(rows: { countryCode: string; name: string }[]): GroupedChannels[] {
   const byCountry = new Map<string, string[]>();
   for (const r of rows) byCountry.set(r.countryCode, [...(byCountry.get(r.countryCode) ?? []), r.name]);
-  return [...byCountry.keys()].sort((a, b) => countryName(a).localeCompare(countryName(b))).map(c => ({
-    countryCode: c,
-    names: [...new Set(byCountry.get(c)!)].sort((a, b) => a.localeCompare(b)),
-  }));
+  return [...byCountry.keys()].sort((a, b) => countryName(a).localeCompare(countryName(b))).map(c => {
+    const names = [...new Set(byCountry.get(c)!)].sort((a, b) => a.localeCompare(b));
+    const satellites: Record<string, string> = {};
+    for (const name of names) {
+      const satellite = channelSatellite(name);
+      if (satellite) satellites[name] = satellite;
+    }
+    return { countryCode: c, names, satellites };
+  });
 }
 
 /** Read-only: what user-facing routes use. Never calls the channels API. */
