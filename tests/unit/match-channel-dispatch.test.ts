@@ -84,25 +84,25 @@ it('fetch-channels cron rejects unauthenticated calls', async () => {
   expect(res.status).toBe(401);
 });
 
-it("fetch-channels cron dispatches tomorrow's matches and any upcoming one without channels", async () => {
+it("fetch-channels cron dispatches all of tomorrow's matches, with or without channels", async () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-12-26T06:00:00Z'));
   const { GET } = await import('@/app/api/cron/fetch-channels/route');
-  mocks.findMany.mockResolvedValueOnce([
+  mocks.findMany.mockResolvedValue([
     { externalId: 11, kickoffTime: new Date('2026-12-27T12:30:00Z') },
     { externalId: 12, kickoffTime: new Date('2026-12-27T17:30:00Z') },
     { externalId: 13, kickoffTime: new Date('2026-12-26T14:00:00Z') },
-  ]).mockResolvedValueOnce([{ externalId: 12 }, { externalId: 14 }]); // those without channels
+  ]);
   fetchMock.mockResolvedValue({ ok: true, status: 202 });
   const res = await GET(new NextRequest('https://app.example.invalid/api/cron/fetch-channels', {
     headers: { authorization: 'Bearer cron-secret' },
   }));
   vi.useRealTimers();
-  expect((await res.json()).dispatched).toBe(3);
-  const [tomorrows, missing] = mocks.findMany.mock.calls.map(c => c[0].where);
-  expect(tomorrows.channels).toBeUndefined();
-  expect(missing).toMatchObject({ status: 'scheduled', channels: { none: {} } });
-  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ externalIds: [11, 12, 14] });
+  expect((await res.json()).dispatched).toBe(2);
+  const query = mocks.findMany.mock.calls[0][0];
+  expect(query.where).toMatchObject({ status: 'scheduled', externalId: { not: null } });
+  expect(query.where.channels).toBeUndefined();
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ externalIds: [11, 12] });
 });
 
 it('fetch-channels cron also accepts POST (QStash console default)', async () => {

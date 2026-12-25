@@ -44,8 +44,7 @@ export async function getMatchChannels(matchId: number): Promise<GroupedChannels
     where: { matchId },
     select: { countryCode: true, name: true },
   });
-  // Filtered here too, so rows stored under an earlier, looser rule are not shown.
-  return groupChannels(rows.filter(r => isWantedChannel(r.name)));
+  return groupChannels(rows);
 }
 
 /**
@@ -204,22 +203,4 @@ export async function getTomorrowsExternalIds(now = new Date()): Promise<number[
     .filter(r => cairoDay.format(r.kickoffTime) === tomorrow)
     .map(r => r.externalId)
     .filter((id): id is number => id !== null);
-}
-
-/** The source lists only about the next four days, so looking further ahead finds nothing. */
-export const CHANNEL_LOOKAHEAD_DAYS = 4;
-
-/** externalIds of upcoming matches, within the lookahead, that have no stored channels. */
-export async function getUpcomingExternalIdsWithoutChannels(now = new Date()): Promise<number[]> {
-  const rows = await MatchRepository.findMany({
-    where: {
-      status: 'scheduled',
-      externalId: { not: null },
-      kickoffTime: { gt: now, lte: new Date(now.getTime() + CHANNEL_LOOKAHEAD_DAYS * 24 * 60 * 60 * 1000) },
-      channels: { none: {} },
-    },
-    select: { externalId: true },
-    orderBy: { kickoffTime: 'asc' },
-  });
-  return rows.map(r => r.externalId).filter((id): id is number => id !== null);
 }

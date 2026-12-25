@@ -103,8 +103,6 @@ it('groups by country name order with sorted, unique names', async () => {
   ]);
   mocks.findMany.mockResolvedValue([]);
   expect(await getMatchChannels(5)).toEqual([]);
-  mocks.findMany.mockResolvedValue([{ countryCode: 'FR', name: 'Canal+ France' }, { countryCode: 'PL', name: 'Canal+ Extra 1 Polska' }]);
-  expect(await getMatchChannels(5)).toEqual([{ countryCode: 'PL', names: ['Canal+ Extra 1 Polska'] }]);
 });
 
 it('passes a custom timeout to the channels API request', async () => {

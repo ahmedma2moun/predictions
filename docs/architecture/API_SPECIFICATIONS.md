@@ -366,7 +366,7 @@ Refreshes the stored TV channels for one match by calling the external channels 
 **Response**: `{ ok: true, outcome: string }` where `outcome` is one of `replaced`, `no_channels`, `blocked`, `disabled` (env vars unset), `skipped_status` (finished/cancelled), `skipped_past` (kickoff already passed), `match_not_found`. Stored rows are only replaced on `replaced`; `blocked`, `no_channels` and failures leave them untouched. Returns `401` on an invalid signature, `500` when the channels API fails or times out (QStash retries, covering Render cold starts).
 
 ### GET /api/cron/fetch-channels
-Daily catch-up (QStash schedule `predictions-fetch-channels`, 08:00 UTC; auth via `verifyCronRequest`). Selects all of tomorrow's (Cairo date) `scheduled` matches with an `externalId`, including those that already have channels, plus any `scheduled` match in the next 4 days that has no channels, then dispatches them to `POST /api/cron/match-channels` (fire-and-forget).
+Daily catch-up (QStash schedule `predictions-fetch-channels`, 08:00 UTC; auth via `verifyCronRequest`). Selects all of tomorrow's (Cairo date) `scheduled` matches with an `externalId`, including those that already have channels, then dispatches them to `POST /api/cron/match-channels` (fire-and-forget).
 
 **Response**: `{ dispatched: number, timestamp }`, or `{ skipped: 'channels API not configured' }`. `401` without valid cron auth.
 
